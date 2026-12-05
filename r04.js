@@ -1,6 +1,6 @@
-// ステージ8：Quest 4（第4回 12/7 → 第5回 12/14）序の口をやってみた記録（11/10 先生）
-// 第4回で立てた長めの計画のうち、序の口（12/14まで・小さく）をやってきて、やったことを足す場所。
-// 第5回で途中経過を班で報告し、対象を広げる計画に直す（安全・倫理の点検もそこで）
+// ステージ8：Quest 4（第4回 12/7 → 第5回 12/14）序の口（できたら）の記録
+// 12/5 先生：計画は第5回へ移した。第4回で選んだ問いについて、簡単に聞いてみる・身近で1つ見てみるなど小さくやってくる。
+// できなかったらそれでよい（「まだ」でも提出できる）。第5回で、冬休みに確かめる計画を立てる
 // 記録は「分かったこと｜やってみて気になったこと」の2列（Quest 3 と同じ形。第6回の RQ の材料になる）
 // data：did（やった／まだ）・yatta・wakatta・kini・zure・hirogeru・yarunara
 import { quest } from "./common.js";
@@ -27,16 +27,15 @@ function recapL04(c) {
     <div class="recap">
       <div class="tc-row"><span>選んだ問い（第4回）</span><b>${esc(L4.toi || "—")}</b></div>
       <div class="tc-row"><span>予想</span><b>${esc(L4.yosou || "—")}</b></div>
-      <div class="tc-row"><span>調べ方</span><b>${esc(L4.houhou || "—")}${L4.houhou2 ? `（あわせて${esc(L4.houhou2)}）` : ""}</b></div>
-      <div class="tc-row big"><span>序の口（12/14まで）</span><b>${esc(L4.yotei || "—")}</b></div>
+      ${L4.yotei ? `<div class="tc-row"><span>序の口の計画（前の版の第4回で書いた人）</span><b>${esc(L4.yotei)}</b></div>` : ""}
     </div>`;
 }
 
 export const R04 = {
   id: "R04",
   quest: 4,
-  title: "序の口をやってみる",
-  sub: "第5回（12/14）までに。やったら、その日のうちに書こう",
+  title: "序の口（できたら）",
+  sub: "第5回（12/14）までに。選んだ問いについて小さくやってみよう。できなくてもOK",
   mapAt: 4, // 計画（提出すると「着手」へ）
   after: "L04",
   uses: ["L04"],
@@ -47,20 +46,20 @@ export const R04 = {
     const { field } = c;
     let body = "";
     if (done(c)) body = `
-      ${field("yatta", "やったこと（いつ・だれと／何で・どれくらい）", { rows: 2, placeholder: "例：12/9に家で、無音と雑音で15分ずつ計算問題を2回解いた" })}
+      ${field("yatta", "やったこと（いつ・だれに／何で・どれくらい）", { rows: 2, placeholder: "例：12/9に家族3人に「勉強するとき音楽は流す？」と聞いた／12/10に家で、無音と雑音で15分ずつ計算問題を解いた" })}
       <div class="memo2">
         ${field("wakatta", "分かったこと（見たこと・数字も）", { rows: 5, placeholder: "例：無音は12問・14問、雑音ありは15問・15問。雑音ありの方が時計を見る回数が少なかった" })}
         ${field("kini", "やってみて気になったこと（1行に1つ）", { rows: 5, placeholder: "えっ？と思ったこと・疑問・計画でうまくいかなかったところ", chips: KINI_CHIPS })}
       </div>
       ${field("zure", "予想とのズレ", { rows: 2, hint: "書き出しを押すと入ります", chips: ZURE_CHIPS })}
       ${field("hirogeru", "次は、どう広げたい？（なくてもOK）", { rows: 2, placeholder: "例：自分だけでなく、クラスの友だち10人にもやってもらいたい" })}
-      <p class="note">第5回では、班で途中経過を報告して、<b>対象を広げる</b>計画に直します。</p>`;
+      <p class="note">第5回では、ここで分かったことも使って、<b>冬休みに確かめる計画</b>を立てます。</p>`;
     if (notYet(c)) body = `
-      ${field("yarunara", "いつ・何からやる？（1行）", { type: "line", placeholder: "例：12/12の放課後に、まず自分で15分ずつ試す" })}
-      <p class="note">大丈夫。第5回の班では「計画と、いつ・何からやるか」を話そう。</p>`;
+      ${field("yarunara", "やるとしたら、何をしてみたい？（なくてもOK）", { type: "line", placeholder: "例：家族に「勉強するとき音楽は流す？」と聞いてみたい" })}
+      <p class="note">大丈夫。第5回で、冬休みに確かめる計画を立てます。</p>`;
     return `
       ${recapL04(c)}
-      <p><b>序の口はやってみた？</b></p>
+      <p><b>選んだ問いについて、何か小さくやってみた？</b>（簡単に聞いてみる・身近で1つ見てみる など）</p>
       <div class="choice">
         <button type="button" class="choice-btn ${done(c) ? "on" : ""}" data-did="やった">やった</button>
         <button type="button" class="choice-btn ${notYet(c) ? "on" : ""}" data-did="まだ">まだ（できなかった）</button>
@@ -70,11 +69,10 @@ export const R04 = {
   },
 
   canNext(i, c) {
-    return done(c) ? !!(c.v("yatta") && c.v("wakatta")) : notYet(c) ? !!c.v("yarunara") : false;
+    return done(c) ? !!(c.v("yatta") && c.v("wakatta")) : notYet(c); // 「まだ」はそのまま出せる（12/5 先生）
   },
   need(i, c) {
     if (done(c)) return ["「やったこと」と「分かったこと」"];
-    if (notYet(c)) return ["「いつ・何からやる？」"];
     return ["「やった」か「まだ」"];
   },
 

@@ -480,3 +480,22 @@ body.pip { margin: 0; font-size: 15px; background: var(--card); }
 .big-odai b { font-size: 22px; }
 .odai.small { padding: 8px 14px; margin: 0 0 10px; }
 .odai.small b { font-size: 17px; }
+/* 第4回 12/5：お題は押して選ぶ（説がおすすめ）・問いを育てる */
+.ocards-h { margin: 10px 0 4px; font-size: 13px; font-weight: 700; color: var(--sub); }
+.ocards-h .rec { font-style: normal; margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 12px; }
+.ocards { max-height: none; overflow: visible; }
+.odai-fix { margin: 8px 0 4px; font-size: 14px; }
+.odai-fix summary { cursor: pointer; color: var(--sub); }
+.qpick.star i { font-style: normal; margin-right: 6px; color: #d08a00; }
+.qpick.star.on { font-weight: 700; }
+.waza { display: grid; gap: 8px; margin: 6px 0 10px; }
+@media (min-width: 700px) { .waza { grid-template-columns: repeat(3, 1fr); } }
+.waza-card { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: #fff; }
+.waza-card b { font-size: 17px; color: var(--accent); }
+.waza-card span { font-size: 14px; }
+.waza-card small { font-size: 12px; color: var(--sub); line-height: 1.6; }
+.star-box { padding: 8px 14px; margin: 0 0 8px; border-radius: 10px; background: #fdf3dc; }
+.star-box small { font-size: 12px; font-weight: 700; color: var(--sub); }
+.star-box p { margin: 2px 0; }
+.taggrow { font-style: normal; font-size: 11px; padding: 1px 6px; border-radius: 4px; background: var(--accent-soft); color: var(--accent); margin-left: 6px; white-space: nowrap; }
+.qg.grown-g { border: 2px solid var(--accent); margin-bottom: 10px; }
