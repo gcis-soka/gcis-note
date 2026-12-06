@@ -7,11 +7,13 @@
 // data：qs（[{t:問い, k:種類, a:1＝AIで足した}]）・qftPhase（""/run/done）・qftEnd・rounds・rank・rankTotal・rankN
 //       ・toi・toiWhy・yosou（予想）・sudeni・kakame・aite（問いへの3つの答え）・houhou・houhou2（あわせて使う）
 //       ・nani・yotei（序の口：12/14まで）・yotei2（冬休み）・hitsuyou・kuraberu・anzen・geminiLink・hanMemo（班で出たこと）・seeded（Quest 3 の「確かめてみたいこと」を入れたか）
-//       ・tutQs（練習の問い [{t}]）・tutPhase（""/run/done）・tutEnd・odai（本番のお題：論文を読んで「えっ？」と思ったこと。AIに整えてもらってよい。12/6）
+//       ・tutQs（練習の問い [{t}]）・tutPhase（""/run/done）・tutEnd・odai（お題の記録：「論文のメモ」など。12/6）
+//       ・memoW・memoK（メモが少ない生徒が、本番の前に論文を読んで足した「分かったこと」「気になったこと」。12/6）
 //       ・grown（育てた問い [{t}]。12/5）・qs の各問いの st（★。12/5）
 //       ※ 12/5 から第4回は9画面。計画（houhou〜anzen）と Gemini の指摘は第5回へ移す（古い記録には残っている）
 // 11/10 先生：焦点は「説＋論文で分かったこと」。Quest 3 で選んだ「確かめてみたいこと」（q1〜q3）は、はじめから問いのリストに入れる（s:1。順位の数には入れない）
-import { quest, memoText } from "./common.js"; // memoText：Quest 3 のメモは論文ごと（11/9）
+import { quest, memoText, snapFirst } from "./common.js"; // memoText：Quest 3 のメモは論文ごと（11/9）
+import { openPaper, paperOpenUrl } from "./reader.js";
 
 const QFT_MIN = 3;   // 1回のチャレンジの時間（分）。1人なので班の5分より短く。もう一度チャレンジで足せる
 const TOP = 20;      // 学年で何位までは順位を見せるか
@@ -176,7 +178,7 @@ const addBox = (label = "追加", ph = "思いついた問いを入れて Enter"
 // form にして、スマホのキーボードの「完了」でも入るようにする（変換中の Enter では送られない）
 // 12/6 先生：ルールが上で大きいと、読んでいるうちに時間が進み、何をするか分からないまま終わる。
 // → 上にとめるのは「お題」と「時間・入力欄・個数」だけ。ルールは入力欄の下に小さく（説明は始める前の画面でしている）
-function runSticky(c, { tut, n, ph, odai }) {
+function runSticky(c, { tut, n, ph, odai, below = "" }) {
   const sec = tut ? TUT_SEC : QFT_MIN * 60;
   return `
     <div class="qft-sticky">
@@ -187,6 +189,7 @@ function runSticky(c, { tut, n, ph, odai }) {
         <div class="qcount"><b data-qcount>${n}</b><span>個</span></div>
       </div>
     </div>
+    ${below}
     ${RULES_MINI}`;
 }
 if (typeof document !== "undefined") {
@@ -322,6 +325,7 @@ function addQuestion(c, input, ai = false) {
 function startRound(c) {
   c.set("qftPhase", "run");
   c.set("qftEnd", Date.now() + READY_MS + QFT_MIN * 60 * 1000);
+  if (!String(c.d.odai || "").trim() || c.d.qftPhase === "run") c.set("odai", thinMemo(c) ? `論文のメモ＋${quest(1)}・${quest(2)}` : "論文のメモ");
   c.rerender(); window.scrollTo(0, 0); // スタートのボタンの位置のままだと、お題が上に隠れる
   setTimeout(() => c.app.querySelector("[data-qadd-input]")?.focus(), 50);
 }
@@ -453,7 +457,7 @@ function tutExamples(c) {
     <p class="qft-cap">もちろん、こんな問いもOK（問いには種類があります）</p>
     <p class="kinds-hint">困ったら、<b>太字のことば</b>を使ってみよう（全部の種類を出さなくてOK）</p>
     <ul class="qlist ex kinds">${TUT_EX2.map(([k, a, w, b]) => `<li><span>${esc(a)}<b class="kw" style="color:${QTYPES.find(x => x.k === k)?.c || "inherit"}">${esc(w)}</b>${esc(b)}</span><em class="ktag" style="${kc(k)}">${esc(k)}</em></li>`).join("")}</ul>
-    <div class="share honban"><b>次は本番。お題は、論文を読んで「えっ？」と思ったこと。</b><p>この調子で、どんどん出そう。</p></div>`;
+    <div class="share honban"><b>次は本番。お題は、あなたが論文を読んで書いたメモです。</b><p>この調子で、どんどん出そう。</p></div>`;
 }
 
 // Enter で追加（日本語の変換中の Enter は無視）
@@ -475,45 +479,57 @@ function focusBox(c, compact = false) {
     </div>`;
 }
 
-// ---------- 本番のお題（12/6 先生）：論文を読んで、いちばん「えっ？」と思ったこと → AIにお題として整えてもらう ----------
-// 型・カレーの見本・自動チェックは置かない。AIは QFT のお題として採点し、本人の言葉を生かした案を3つ出す（書きかえるかは本人）
-// このAIがこの回のはじめのチャット（あとの「AIに見てもらう」も同じチャット）
+// ---------- 本番のお題（12/6 先生）：あなたが論文を読んで書いたメモ（Quest 3 の「分かったこと」）そのもの ----------
+// 1文に直す段・お題の AI はなくした（問いを出す前に一仕事させない。メモのほうが手がかりが多く問いが出やすい）
+// メモが少ない生徒（読んでこなかった生徒も）は、本番の前に論文を開いて読み、「分かったこと」を1行以上足すと進める。
+// その生徒には Quest 1・2 の記録もお題に足す。メモが十分な生徒は、練習からそのまま本番へ（何も出さない）
 const cleanSetsu = v => { let t = String(v || "").trim(); if (t.includes("\t")) t = t.split("\t").pop().trim(); return t.replace(/\s+/g, " "); };
-const odaiReady = c => !!String(c.d.odai || "").trim();
-function paperMemo(c) {
-  const esc = c.esc, R3 = c.prev("R03");
+const MEMO_MIN = 60; // これより短いと「少ない」（Quest 3 の分かったこと・全部の論文の合計）
+// 貼りつけで文の途中が切れた短いかけら（12字未満で、句点・かっこ・？で終わらない行）だけ、次の行とつなぐ。
+// メモはふつう1行に1つなので、それ以外はつながない
+const joinLines = t => String(t || "").split(/\n/).map(x => x.trim()).filter(Boolean)
+  .reduce((a, x) => { const l = a[a.length - 1]; if (l && [...l].length < 12 && !/[。．.!！?？」』）)]$/.test(l)) a[a.length - 1] += x; else a.push(x); return a; }, []).join("\n");
+const memoLenR3 = c => { const R3 = c.prev("R03"); return ["wakatta", "wakatta2", "wakatta3"].map(k => String(R3[k] || "").replace(/\s/g, "")).join("").length; };
+const thinMemo = c => memoLenR3(c) < MEMO_MIN;
+function papersOf(c) {
+  const R3 = c.prev("R03"), L3 = c.prev("L03");
+  return [["p1Url", "p1Doi", "①"], ["p2Url", "p2Doi", "②"], ["p3Url", "p3Doi", "③"]]
+    .map(([u, d, no]) => ({ no, url: R3[u] || L3[u] || "", raw: R3[d] || L3[d] || "" })).filter(p => p.url || p.raw);
+}
+const needAdd = c => thinMemo(c) && papersOf(c).length > 0 && !String(c.d.memoW || "").trim();
+const odaiReady = c => !needAdd(c);
+// お題＝メモ。見出しは1回ずつ、文章のまま
+function odaiContent(c) {
+  const esc = c.esc, R3 = c.prev("R03"), R1 = c.prev("R01"), R2 = c.prev("R02"), thin = thinMemo(c);
   const ps = [["wakatta", "①"], ["wakatta2", "②"], ["wakatta3", "③"]].filter(([k]) => String(R3[k] || "").trim());
-  return ps.map(([k, no]) => `<div><small>${ps.length > 1 ? `論文${no}で分かったこと` : "論文で分かったこと"}</small><p>${esc(String(R3[k]).trim()).replace(/\n+/g, "<br>")}</p></div>`).join("");
+  const parts = ps.map(([k, no]) => [ps.length > 1 ? `論文${no}で分かったこと` : "論文で分かったこと", joinLines(R3[k])]);
+  if (String(c.d.memoW || "").trim()) parts.push(["今日、論文を読んで分かったこと", c.d.memoW]);
+  if (thin) {
+    if (String(R1.kanji || "").trim()) parts.push([`${quest(1)}：一歩をやって感じたこと`, R1.kanji]);
+    if (String(R2.kokoro || "").trim()) parts.push([`${quest(2)}：心に残った所`, R2.kokoro]);
+  }
+  if (!parts.length) parts.push(["説（第1回）", cleanSetsu(c.prev("L01").setsu) || "—"]);
+  return `<div class="odai-memo">${parts.map(([h, t]) => `<div><small>${esc(h)}</small><p>${esc(String(t).trim()).replace(/\n+/g, "<br>")}</p></div>`).join("")}</div>`;
 }
-function promptOdai(c) {
-  const L1 = c.prev("L01"), R3 = c.prev("R03");
-  const memo = ["wakatta", "wakatta2", "wakatta3"].map(k => tail(R3[k])).filter(Boolean).join("／").slice(0, 300);
-  return "私は高校1年生です。探究の授業で、QFT（問いづくり）をします。QFTのお題は、短い言い切りの文で、いろいろな問いが出てくるものがよいとされています。\n" +
-    "論文を読んで、私がいちばん「えっ？」と思ったことを、お題にしたいです。\n" +
-    `私の文：「${tail(c.d.odai) || "（ここに入ります）"}」\n` +
-    `（背景：第1回の授業で「${cleanSetsu(L1.setsu) || "（説）"}」という説が気になり、論文を読みました。分かったこと：${memo || "（なし）"}）\n` +
-    "1. 私の文を、QFTのお題として、次の4つの観点で ◎・○・△ をつけ、理由を20字以内で書いてください。「観点｜評価｜理由」の表にしてください。" +
-    "①短い（40字以内）　②1つのことを言っている　③言い切り（問いの形ではない）　④いろいろな問いが出てきそう\n" +
-    "2. 私の言葉をできるだけ生かして、よりよいお題の案を3つ出してください。40字以内の言い切りの文にし、問いの形にしないでください。答えや解説は書かないでください。" +
-    "「案｜どこを変えたか（15字以内）」の表にしてください。\n表のあとには何も書かないでください。";
-}
-function odaiStep(c) {
-  const esc = c.esc, memo = paperMemo(c), L1 = c.prev("L01");
+function addMemoBlock(c) {
+  const ps = papersOf(c);
   return `
-    <p class="step-lead"><b>① 論文を読んで、いちばん「えっ？」と思ったことは？</b>（1文で）</p>
-    ${memo ? `<details class="memo-fold"><summary>論文のメモを見る</summary><div class="odai-memo">${memo}</div></details>` : ""}
-    ${c.field("odai", "", { type: "line", placeholder: memo ? "論文を読んで「えっ？」と思ったこと" : `論文のメモがないときは、説でもOK：${cleanSetsu(L1.setsu) || ""}` })}
-    <p class="step-lead"><b>② AIに、お題として見てもらおう</b>（なくてもOK）</p>
-    ${c.promptBox(promptOdai(c), { first: true })}
-    <p class="step-lead"><b>③ AIの案がよければ、①を書きかえよう</b></p>
-    <div class="odai big-odai"><span>お題</span><b data-odai-preview>${esc(String(c.d.odai || "").trim() || "（①に書こう）")}</b></div>`;
+    <div class="share add-memo">
+      <b>まず、論文を読んでメモを足そう</b>
+      <p>今のメモだけだと、問いの手がかりが少なめです。論文を開いて、<b>要旨と図</b>を中心に読み、分かったことを書き足そう。<b>1行足せば、本番に進めます。</b></p>
+      ${snapFirst("論文")}
+      <div class="searchbtns">${ps.map((p, j) => `<button type="button" class="btn ghost" data-open-paper="${j}">論文${p.no}を右半分に開く ↗</button>`).join("")}</div>
+      <div class="qft-cols">
+        <div>${c.field("memoW", "分かったこと（1行に1つ）", { rows: 4 })}</div>
+        <div>${c.field("memoK", "読みながら気になったこと（なくてもOK）", { rows: 4 })}</div>
+      </div>
+    </div>`;
 }
-function refreshOdai(c) {
-  const v = String(c.d.odai || "").trim(), ok = !!v;
+function refreshStart(c) {
+  const ok = odaiReady(c);
   const st = c.app.querySelector("[data-qft-start]"); if (st) st.disabled = !ok;
   const msg = c.app.querySelector("[data-odai-need]"); if (msg) msg.hidden = ok;
-  const pv = c.app.querySelector("[data-odai-preview]"); if (pv) pv.textContent = v || "（①に書こう）";
-  const pt = c.app.querySelector(".prompt-text"); if (pt) pt.textContent = promptOdai(c); // AIに送る文も、打つたびに作り直す
+  const box = c.app.querySelector(".odai-box .odai-memo"); if (box) box.outerHTML = odaiContent(c); // 足したメモも、お題にすぐ入る
 }
 
 // ---------- 問いを育てる（12/5 先生）：QFTは出すだけでは粗い短文がふつう。磨く段は必須 ----------
@@ -560,7 +576,7 @@ function toggleStar(c, idx) {
 // 書き直させない。条件は「小さな問い」＋「大きな問いに育ちそうか」。切り口は問いの形にしない（丸写しを防ぐ）
 function promptEval(c) {
   const d = c.d, L1 = c.prev("L01");
-  return `私は高校1年生です。探究の授業で、「${tail(d.odai) || "（お題）"}」というお題から問いをたくさん出し、育てて、次の問いを選びました。\n` +
+  return "私は高校1年生です。探究の授業で、論文を読んで書いたメモをお題にして問いをたくさん出し、育てて、次の問いを選びました。\n" +
     `問い：「${tail(d.toi) || "（問い）"}」\n予想：「${tail(d.yosou) || "（予想）"}」\n` +
     `（背景：第1回の授業で「${cleanSetsu(L1.setsu) || "（説）"}」という説が気になり、論文を読みました。）\n` +
     "この問いを書き直さずに、次の2つをしてください。\n" +
@@ -639,6 +655,8 @@ export const L04 = {
   },
   onClick(t, c) {
     if (t.closest("[data-tut-start]")) { startTut(c); return true; }
+    const op = t.closest("[data-open-paper]");
+    if (op) { const p = papersOf(c)[Number(op.dataset.openPaper)]; if (p) openPaper(paperOpenUrl(p)); return true; }
     const st = t.closest("[data-star]");
     if (st) { toggleStar(c, Number(st.dataset.star)); return true; }
     const gd = t.closest("[data-gdel]");
@@ -653,7 +671,7 @@ export const L04 = {
     }
     return onClickMain(t, c);
   },
-  onInput(el, c) { if (el.dataset.key === "odai") refreshOdai(c); },
+  onInput(el, c) { if (el.dataset.key === "memoW") refreshStart(c); },
   onReset() { sortAt = -1; }, // 先生用のやり直し（student.js）
   // 本番の8画面のころの記録（0 班／1 問い／2 AIで広げる／3 7種類／4 1つ選ぶ／5 計画／6 指摘／7 提出）を、今の9画面に合わせる。
   // 練習は済んだことにする。1つ選んだあとの人も「育てる」（必須）からやり直す。提出済みは提出のまま
@@ -694,9 +712,8 @@ const L04Main = {
         setTimeout(fitTopH, 0);
         return `
           <div class="qft-run">
-            ${runSticky(c, { tut: false, n: ownN(qs), ph: "お題について、思いついた問いを入れて Enter", odai: d.odai || "説と、論文で分かったこと（下のメモ）" })}
+            ${runSticky(c, { tut: false, n: ownN(qs), ph: "メモを見て、思いついた問いを入れて Enter", odai: "あなたのメモ（すぐ下）", below: odaiContent(c) })}
             <p class="qft-cap">出した問い（新しい順）</p><div data-qlist>${listHtml(qs, esc, { rev: true })}</div>
-            <details class="memo-fold" ${d.odai ? "" : "open"}><summary>説と、論文のメモを見る</summary>${focusBox(c, true)}</details>
           </div>`;
       }
       if (phase === "done") {
@@ -714,10 +731,11 @@ const L04Main = {
       }
       return `
         <p class="okay-big">いよいよ本番</p>
-        <p>さっきの「<b>${TUT_ODAI}</b>」にあたる<b>お題</b>を、今度は<b>自分で作ろう</b>。そのお題で、問いのタイムアタックをします。</p>
-        ${odaiStep(c)}
+        <p>さっきの「<b>${TUT_ODAI}</b>」にあたる<b>お題</b>は、今度は<b>あなたが論文を読んで書いたメモ</b>です。メモの中の言葉や文から、どんどん問いにしよう。</p>
+        ${thinMemo(c) && papersOf(c).length ? addMemoBlock(c) : ""}
+        <div class="odai-box"><p class="odai-box-h">お題：あなたのメモ</p>${odaiContent(c)}</div>
         <div class="qstart"><button type="button" class="btn primary big" data-qft-start ${odaiReady(c) ? "" : "disabled"}>スタート（${QFT_MIN}分）</button>
-          <p class="hint" data-odai-need ${odaiReady(c) ? "hidden" : ""}>お題を書くと、スタートできます。</p></div>`;
+          <p class="hint" data-odai-need ${odaiReady(c) ? "hidden" : ""}>分かったことを1行足すと、スタートできます。</p></div>`;
     }
 
     if (i === 1) return `
@@ -771,7 +789,7 @@ const L04Main = {
     if (i === 5) return `
       <div class="recap"><div class="tc-row big"><span>選んだ問い</span><b>${esc(d.toi || "—")}</b></div><div class="tc-row"><span>予想</span><b>${esc(d.yosou || "—")}</b></div></div>
       <p>選んだ問いを、<b>AIに見てもらおう</b>（なくてもOK）。</p>
-      ${promptBox(promptEval(c))}
+      ${promptBox(promptEval(c), { first: true })}
       <div class="share"><b>AIと話してみよう</b><p>返事を見て、気になったことは<b>同じチャットで質問してOK</b>。決めるのは自分です。</p></div>
       ${field("toi", "問いを直したくなったら（そのままでもOK）", { type: "line", qmark: true })}
       ${field("yosou", "予想", { rows: 2 })}`;

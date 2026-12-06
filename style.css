@@ -534,3 +534,10 @@ body.pip { margin: 0; font-size: 15px; background: var(--card); }
 /* 12/6 問いの種類：例文（ワードを太字）→ 種類の札 */
 .kinds-hint { margin: 2px 0 4px; font-size: 14px; }
 .qlist.kinds .kw { font-weight: 700; }
+/* 12/6 お題＝あなたのメモ。メモが少ない生徒は論文を読んで足す */
+.odai-box { margin: 10px 0; padding: 10px 14px; border-radius: 12px; background: var(--accent-soft); }
+.odai-box-h { margin: 0 0 6px; font-weight: 700; color: var(--accent); }
+.odai-box .odai-memo { background: #fff; }
+.add-memo { margin: 10px 0; }
+.add-memo .searchbtns { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.qft-run .odai-memo { margin: 8px 0; max-height: none; }
