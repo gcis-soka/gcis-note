@@ -4,6 +4,8 @@
 // 先生は担任・教科の先生・部活の顧問など、だれでもよい。自分の予想は聞き終わるまでナイショ（相手が合わせないように）
 // 基本は2人。1人分でも提出できるが、画面では「1人でも大丈夫」とは言わない（12/7 先生）。未来の回の話は出さない
 // 記録の右の欄は「気になったこと」（1行に1つ。第6回の RQ の材料）
+// 画面（12/7 先生と相談）：やること（①話す→②どうなってると思う？→③〇〇ならどうやって確かめる？）→ 聞いたら書こう（先生｜友だち・家族）→ 気になったこと
+// 予想と確かめ方の欄に例文は出さない（問いが生徒ごとにちがうため）。確かめ方は4つの方法に分けない（第5回で整える）
 // data：sensei・sYosou・sHow（先生）／tomo・tYosou・tHow（友だち・家族）／kini
 // 12/7 の前の版（序の口）の data：did・yatta・wakatta・zure・hirogeru・yarunara（書いた人には下に表示だけする）
 import { quest } from "./common.js";
@@ -16,12 +18,12 @@ const KINI_CHIPS = [
 ];
 
 const PEOPLE = [
-  { who: "sensei", yosou: "sYosou", how: "sHow", head: "学校の先生",
-    whoPh: "例：国語の〇〇先生", yosouPh: "例：「好きにはなると思う。ただ、読むのは漫画が多くなるかも」。家にある本の量も大事だと言っていた",
-    howPh: "例：図書委員の人に、小さいころ何を見ていたか聞いてみたら？" },
-  { who: "tomo", yosou: "tYosou", how: "tHow", head: "友だち・家族",
-    whoPh: "例：母", yosouPh: "例：「嫌いにはならないと思う」。自分は字幕でアニメを見ていたけど、本はあまり読まないらしい",
-    howPh: "例：いとこたちに聞いてみたら？" }
+  { who: "sensei", yosou: "sYosou", how: "sHow", head: "学校の先生", cls: "t",
+    whoPh: "例：国語の〇〇先生", yosouPh: "言われたことを、そのまま",
+    howPh: "" },
+  { who: "tomo", yosou: "tYosou", how: "tHow", head: "友だち・家族", cls: "f",
+    whoPh: "例：母", yosouPh: "言われたことを、そのまま",
+    howPh: "" }
 ];
 
 const v = (c, k) => String(c.v(k) || "").trim();
@@ -30,9 +32,10 @@ const heard = (c, p) => !!(v(c, p.who) && v(c, p.yosou));
 function recapL04(c) {
   const L4 = c.prev("L04"), esc = c.esc;
   return `
-    <div class="recap">
-      <div class="tc-row"><span>選んだ問い（第4回）</span><b>${esc(L4.toi || "—")}</b></div>
-      <div class="tc-row"><span>自分の予想（相手にはまだナイショ）</span><b>${esc(L4.yosou || "—")}</b></div>
+    <div class="q4-toi">
+      <span class="q4-cap">選んだ問い（第4回）</span>
+      <p class="q4-q">${esc(L4.toi || "—")}</p>
+      <div class="q4-mine"><span class="q4-lock">相手にはナイショ</span>自分の予想：${esc(L4.yosou || "—")}</div>
     </div>`;
 }
 
@@ -56,27 +59,31 @@ export const R04 = {
   mapAt: 4,
   after: "L04",
   uses: ["L04"],
-  steps: [{ title: "2人に聞いた記録", mins: 0 }],
+  steps: [{ title: "2人に聞いてみよう", mins: 0 }],
   geminiKey: "",
 
   render(i, c) {
     const { field } = c;
+    const n = x => `<span class="q4-n">${x}</span>`;
     const card = p => `
-      <div class="askcard">
-        <h3>${p.head}</h3>
-        ${field(p.who, "だれに聞いた？", { type: "line", placeholder: p.whoPh })}
-        ${field(p.yosou, "その人の予想と、そう思った理由", { rows: 4, placeholder: p.yosouPh })}
-        ${field(p.how, "「どうやったら分かりそう？」", { rows: 2, placeholder: p.howPh })}
+      <div class="askcard ${p.cls}">
+        <div class="ask-head"><span class="ask-tag">${p.head}</span>${field(p.who, "だれに？", { type: "line", placeholder: p.whoPh })}</div>
+        ${field(p.yosou, `${n(2)}予想と、そう思った理由`, { rows: 3, placeholder: p.yosouPh })}
+        ${field(p.how, `${n(3)}確かめ方`, { rows: 2, placeholder: p.howPh })}
       </div>`;
     return `
       ${recapL04(c)}
-      <p><b>選んだ問いを2人に話して、「どうなってると思う？」と聞いてみよう。</b>そのあと「それって、どうやったら分かりそう？」とも聞いてみよう。</p>
-      <ul class="hint">
-        <li>自分の予想は、聞き終わるまでナイショ。</li>
-        <li>先生は、担任・教科の先生・部活の顧問など、だれでもOK。話しかけ方の例：「GCISの探究で〇〇について考えているんですが、先生はどうなってると思いますか？」</li>
-      </ul>
+      <h3 class="q4-h">やること<small>学校の先生と、友だちか家族の2人に</small></h3>
+      <ol class="q4-flow">
+        <li>${n(1)}<b>問いを話す</b><small>自分の予想は言わない</small></li>
+        <li>${n(2)}<b>「どうなってると思う？」</b><small>予想と、そのわけを聞く</small></li>
+        <li>${n(3)}<b>「〇〇なら、どうやって確かめる？」</b><small>「調べる」と言われたら「それ以外だと？」も</small></li>
+      </ol>
+      <div class="q4-say"><span class="q4-cap">先生への話しかけ方（例）</span>「GCISの探究で〇〇について考えているんですが、先生はどうなってると思いますか？」<br>「先生なら、どうやってこの問いを確かめますか？」<small>担任・教科の先生・部活の顧問など、だれでもOK</small></div>
+      <h3 class="q4-h">聞いたら、書こう</h3>
       <div class="ask2">${PEOPLE.map(card).join("")}</div>
-      ${field("kini", "聞いてみて気になったこと（1行に1つ）", { rows: 4, hint: "2人の予想は、同じだった？ちがった？", placeholder: "えっ？と思ったこと・新しく出てきた疑問", chips: KINI_CHIPS })}
+      <h3 class="q4-h">聞いてみて気になったこと<small>2人の予想は、同じだった？ちがった？（1行に1つ）</small></h3>
+      ${field("kini", "", { rows: 4, placeholder: "えっ？と思ったこと・新しく出てきた疑問", chips: KINI_CHIPS })}
       ${oldRecord(c)}
       ${c.submitted ? `<p class="okmsg">提出済み ✓　あとから直しても自動で保存されます。</p>` : ""}`;
   },
