@@ -423,13 +423,18 @@ function tutStep(c) {
 // ルールの文章のかわりに、問いの例と「こうしない→こうする」を2つ（いちばん破られやすい②答えない・④？で終わる）
 const DEMO_ODAI = "雨の日は、眠くなる";
 const DEMO_QS = ["なぜ眠くなる？", "晴れの日は？", "気圧のせい？", "犬や猫も眠くなる？", "雨の音がいいの？", "眠くならない人もいる？", "授業中だけ？", "雪の日は？"];
-// 12/6 先生：読み飛ばされないよう、緑の枠で「例えば…」→ お題 → 一言 → 番号つきの問い（✕→○ は置かない）
+// 12/6 先生：読み飛ばされないよう、緑の枠で「例えば…」→ お題 → 一言 → 番号つきの問い → ポイント（？で終わる文に・✕→○ 2行）
 const demoHtml = () => `
   <div class="qft-demo">
     <p class="demo-label">例えば…</p>
     <p class="demo-odai">お題：<b>${DEMO_ODAI}</b></p>
     <p class="demo-lead">このお題に沿って、思いつく疑問をどんどん作っていこう。</p>
     <ol class="demo-qs">${DEMO_QS.map(q => `<li>${q}</li>`).join("")}</ol>
+    <div class="demo-point">
+      <p class="demo-point-h">ポイント：大事なのは、「？」で終わる文にすること！</p>
+      <p><span class="ng">✕ それは気圧のせいだよ</span>→<span class="ok">○ 気圧のせい？</span><small>答えずに、問いにする</small></p>
+      <p><span class="ng">✕ 雨の日は眠い気がする</span>→<span class="ok">○ 雨の日はみんな眠い？</span><small>思ったことも、問いの形に</small></p>
+    </div>
   </div>`;
 
 function tutExamples(c) {
