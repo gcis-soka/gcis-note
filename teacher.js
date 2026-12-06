@@ -241,31 +241,33 @@ const VIEWS = {
   },
   L04: {
     tab: "第4回", date: "2026-12-07",
-    stepNames: ["班で紹介", "問いを出す", "AIで広げる", "7種類に分ける", "1つ選ぶ", "計画", "AIに見せる", "提出"],
-    head: ["問いの数", "選んだ問い", "調べ方", "確かめること", "序の口"],
+    // 12/5：9画面（計画と指摘は第5回へ）
+    stepNames: ["班で紹介", "練習", "問いの例", "問いを出す", "7種類に分ける", "育てる", "1つ選ぶ", "AIに見せる", "提出"],
+    head: ["問いの数", "育てた", "選んだ問い", "予想"],
     cells: r => {
       const d = r.note?.data || {}, qs = qsList(d), own = qs.filter(q => !q.a && !q.s).length, ai = qs.filter(q => q.a).length, q3 = qs.filter(q => q.s).length;
       const k = qs.find(q => q.t === d.toi)?.k;
       return [qs.length ? `${own}${ai ? `<span class="hint">＋AI ${ai}</span>` : ""}${q3 ? `<span class="hint">＋Q3 ${q3}</span>` : ""}` : "",
-        `${esc(d.toi || "")}${k ? ` <span class="mchip">${esc(k)}</span>` : ""}`,
-        d.houhou ? `<span class="mchip">${esc(d.houhou)}</span>` : "", esc(d.nani || ""), esc(d.yotei || "")];
+        Array.isArray(d.grown) && d.grown.length ? String(d.grown.length) : "",
+        `${esc(d.toi || "")}${k ? ` <span class="mchip">${esc(k)}</span>` : ""}`, esc(d.yosou || "")];
     },
-    nowrap: [0, 2],
+    nowrap: [0, 1],
     chips(rs) {
-      const names = ["文献・データ", "アンケート", "インタビュー", "観察", "実験・制作"];
-      const count = n => rs.filter(r => r.note?.data?.houhou === n).length;
       const ns = rs.map(r => qsList(r.note?.data || {}).filter(q => !q.a && !q.s).length).filter(n => n > 0);
       const avg = ns.length ? (ns.reduce((a, b) => a + b, 0) / ns.length).toFixed(1) : "";
       return rs.some(r => r.note)
         ? `${avg ? `<span class="hint">問いの数（自分で出した）：</span><span class="mchip">平均 <b>${avg}</b></span><span class="mchip">最多 <b>${Math.max(...ns)}</b></span>` : ""}` +
-          `<span class="hint">調べ方：</span>${names.map(n => `<span class="mchip ${count(n) ? "" : "zero"}">${n} <b>${count(n)}</b></span>`).join("")}`
+          `<span class="hint">育てた問いがある：</span><span class="mchip">${rs.filter(r => (r.note?.data?.grown || []).length).length}人</span>`
         : "";
     },
     detail(r) {
       const d = r.note?.data || {}, q = r.r03?.data || {}, qs = qsList(d);
       return `
         <div class="recap">${memoItem(q, "wakatta", `${quest(3)}：分かったこと`)}${memoItem(q, "mada", "読みながら気になったこと")}</div>
+        ${item(d, "odai", "タイムアタックのお題")}
         <div class="tc-row"><span>出した問い（${qs.length}個・チャレンジ${esc(d.rounds || 0)}回）</span><b>${qs.length ? `<ul class="qs">${qs.map(x => `<li>${esc(x.t)}${x.k ? ` <span class="mchip">${esc(x.k)}</span>` : ""}${x.a ? ` <span class="hint">AI</span>` : ""}${x.s ? ` <span class="hint">${quest(3)}</span>` : ""}</li>`).join("")}</ul>` : "—"}</b></div>
+        ${item(d, "paperNew", "当日に見つけた論文")}${item(d, "memoW", "当日に論文を読んで足した：分かったこと")}${item(d, "memoK", "当日に足した：気になったこと")}
+        <div class="tc-row"><span>育てた問い</span><b>${Array.isArray(d.grown) && d.grown.length ? `<ul class="qs">${d.grown.map(g => `<li>${esc(g.t)}</li>`).join("")}</ul>` : "—"}</b></div>
         ${item(d, "toi", "選んだ問い")}${item(d, "toiWhy", "選んだわけ")}
         ${item(d, "yosou", "予想")}
         <div class="tc-row"><span>問いへの答え</span><b>${[d.sudeni && `もう調べられていそう：${esc(d.sudeni)}`, d.kakame && `確かめたい：${esc(d.kakame)}`, d.aite && `相手：${esc(d.aite)}`].filter(Boolean).join("／") || "—"}</b></div>
@@ -273,11 +275,11 @@ const VIEWS = {
         ${item(d, "hitsuyou", "必要なもの・人")}${item(d, "kuraberu", "比べるもの")}${item(d, "anzen", "気をつけること（安全・倫理）")}
         <div class="tc-row"><span>Geminiのチャット</span><b>${linkCell(d.geminiLink)}</b></div>`;
     },
-    csvHead: ["出した問い（種類）", "問いの数", "うちAI", "チャレンジ回数", "選んだ問い", "選んだわけ", "予想", "もう調べられていそう", "確かめたい", "相手", "調べ方", "あわせて使う調べ方", "確かめること", "序の口（12/14まで）", "冬休み", "必要なもの・人", "比べるもの", "気をつけること", "班で出たこと", "Geminiのリンク"],
+    csvHead: ["タイムアタックのお題", "出した問い（種類）", "問いの数", "うちAI", "チャレンジ回数", "育てた問い", "選んだ問い", "選んだわけ", "予想", "もう調べられていそう", "確かめたい", "相手", "調べ方", "あわせて使う調べ方", "確かめること", "序の口（12/14まで）", "冬休み", "必要なもの・人", "比べるもの", "気をつけること", "班で出たこと", "Geminiのリンク"],
     csvRow: r => {
       const d = r.note?.data || {}, qs = qsList(d);
-      return [qs.map(x => `${x.t}（${x.k || "未分類"}${x.a ? "・AI" : ""}）`).join(" / "), qs.length, qs.filter(x => x.a).length, d.rounds || 0,
-        d.toi, d.toiWhy, d.yosou, d.sudeni, d.kakame, d.aite, d.houhou, d.houhou2, d.nani, d.yotei, d.yotei2, d.hitsuyou, d.kuraberu, d.anzen, d.hanMemo, d.geminiLink];
+      return [d.odai, qs.map(x => `${x.t}（${x.k || "未分類"}${x.a ? "・AI" : ""}${x.st ? "・★" : ""}）`).join(" / "), qs.length, qs.filter(x => x.a).length, d.rounds || 0,
+        (d.grown || []).map(g => g.t).join(" / "), d.toi, d.toiWhy, d.yosou, d.sudeni, d.kakame, d.aite, d.houhou, d.houhou2, d.nani, d.yotei, d.yotei2, d.hitsuyou, d.kuraberu, d.anzen, d.hanMemo, d.geminiLink];
     }
   },
   R04: {
@@ -694,14 +696,14 @@ export function mountTeacher({ be, app, dlg }) {
         data: { yomi1: i % 2 ? "全部読んだ" : "途中まで", yomi2: two ? (i % 3 ? "途中まで" : "全部読んだ") : "",
           wakatta: "（分かったことの例）大学生40人で、カフェ程度の音のときに作業が速かった", mada: "（読みながら気になったことの例）高校生でも同じ？\n歌詞のある音楽だとどうなる？", q1: "部活のあとでも同じ？", ...(two && i % 2 ? { wakatta2: "（論文②の例）小学生では差がなかった", mada2: "（論文②の例）なぜ小学生では差がないんだろう？" } : {}) } });
       if (i % 3 === 0) continue;
-      const s4 = i % 4 === 2 ? 4 : 7;
-      nt.push({ uid, lesson: "L04", step: s4, submitted: s4 === 7, updatedAt: new Date(Date.now() - (i % 8) * 60000),
+      const s4 = i % 4 === 2 ? 6 : 8; // 12/5 9画面（6＝1つ選ぶ・8＝提出）
+      nt.push({ uid, lesson: "L04", step: s4, submitted: s4 === 8, updatedAt: new Date(Date.now() - (i % 8) * 60000),
         data: { qs: [{ t: "なんで雑音があると集中できるの？", k: "原因" }, { t: "高校生でも同じ？", k: "比較" }, { t: "どのくらいの音の大きさがいい？", k: "方法・関連性" },
             { t: "歌詞があるとなぜ気が散る？", k: "原因" }, ...Array.from({ length: i % 9 }, (_, j) => ({ t: `（問いの例${j + 1}）`, k: "影響" })), { t: "（AIの例）", k: "定義", a: 1 }], rounds: 1 + (i % 2),
-          toi: s4 >= 4 ? "高校生でも、カフェ程度の音があると問題を速く解けるか？" : "", houhou: s4 === 7 ? ["実験・制作", "アンケート", "観察"][i % 3] : "",
-          yosou: s4 === 7 ? "（予想の例）高校生も、カフェくらいの音があると速く解けると思う。" : "", kakame: s4 === 7 ? "条件で変わるか" : "", aite: s4 === 7 ? "人" : "", sudeni: s4 === 7 ? "わからない" : "",
-          nani: s4 === 7 ? "（確かめることの例）" : "", yotei: s4 === 7 ? "（序の口の例）12/9に家で15分ずつ2回" : "", yotei2: s4 === 7 ? "（冬休みの例）クラスの10人に" : "", anzen: s4 === 7 ? "名前や連絡先は集めない。" : "" } });
-      if (s4 !== 7 || i % 5 === 0) continue;
+          toi: s4 >= 6 ? "高校生でも、カフェ程度の音があると問題を速く解けるか？" : "", grown: [{ t: "（育てた問いの例）カフェの音と図書館の音では、集中の続き方が違う？" }], tutPhase: "done", houhou: s4 === 8 ? ["実験・制作", "アンケート", "観察"][i % 3] : "",
+          yosou: s4 === 8 ? "（予想の例）高校生も、カフェくらいの音があると速く解けると思う。" : "", kakame: s4 === 8 ? "条件で変わるか" : "", aite: s4 === 8 ? "人" : "", sudeni: s4 === 8 ? "わからない" : "",
+          nani: s4 === 8 ? "（確かめることの例）" : "", yotei: s4 === 8 ? "（序の口の例）12/9に家で15分ずつ2回" : "", yotei2: s4 === 8 ? "（冬休みの例）クラスの10人に" : "", anzen: s4 === 8 ? "名前や連絡先は集めない。" : "" } });
+      if (s4 !== 8 || i % 5 === 0) continue;
       nt.push({ uid, lesson: "R04", step: 0, submitted: i % 3 !== 1, updatedAt: new Date(Date.now() - (i % 8) * 60000),
         data: i % 4 === 1
           ? { did: "まだ", yarunara: "（例）12/12の放課後に、まず自分で試す" }

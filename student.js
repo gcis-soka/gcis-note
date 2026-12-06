@@ -48,6 +48,8 @@ export function mountStudent({ be, user, app, asTeacher }) {
       set: (k, val) => { n.data[k] = val; scheduleSave(); },
       // 描き直しても、いまの位置にとどまる（11/10 先生：ボタンを押すたびに先頭へ飛ぶと体験が途切れる）
       rerender: () => { const y = window.scrollY; renderStep(n.step); window.scrollTo(0, y); },
+      // 画面を自動で進める（第4回の練習：20秒たったら次の画面へ。11/13）
+      go: to => { if (note() === n) { renderStep(to); saveNow(); } },
       field, promptBox, chips, esc: escapeHtml, app,
       ki: profile?.ki ?? "", cls: profile?.class ?? "", // 期・クラス（RefNavi のグループコードを出すため：11/7）
       asTeacher, // 先生が生徒画面を見ているとき（RefNavi のコードを全クラス分見せる：11/9）
@@ -303,6 +305,7 @@ export function mountStudent({ be, user, app, asTeacher }) {
         <div class="step-head"><h2>${one ? "" : `${n.step + 1}. `}${title}</h2>${s.mins ? `<span class="mins">目安 ${s.mins}分</span>` : ""}</div>
         ${cur.render(n.step, c)}
         ${nav(n.step, canGo(n.step, c), nextLabel)}
+        ${asTeacher ? `<p class="test-reset"><button type="button" class="link small" data-reset-stage>先生用：この回の記録を消して、はじめからやり直す</button>（生徒には出ません）</p>` : ""}
       </section>`;
     window.scrollTo(0, 0);
     updateHints(); refreshNeed();
@@ -407,7 +410,7 @@ export function mountStudent({ be, user, app, asTeacher }) {
     if (!el || el.value.trim()) el = els.find(e => !e.value.trim()) || el || els[0];
     const t = btn.dataset.insert;
     if (t.includes("＿＿")) { // 型（例：たぶん＿＿だと思う。）：空なら入れて、最初の＿＿を選ぶ（打てば置きかわる）
-      if (!el.value.trim()) el.value = t;
+      if (!el.value.trim() || el.value.includes("＿＿")) el.value = t; // 型のまま（＿＿が残っている）なら入れかえる
       el.focus();
       const at = el.value.indexOf("＿＿");
       if (at >= 0) el.setSelectionRange(at, at + 2);
@@ -441,7 +444,9 @@ export function mountStudent({ be, user, app, asTeacher }) {
     if (e.key === "Enter" && !e.isComposing && e.keyCode !== 229 && e.target.matches?.("textarea.line")) e.preventDefault();
   }, { signal: ac.signal });
   app.addEventListener("focusin", e => { const el = e.target.closest("[data-key]"); if (el) lastFocus = el.dataset.key; }, { signal: ac.signal });
-  app.addEventListener("focusout", e => { if (e.target.closest("[data-key]")) saveIfDirty(); }, { signal: ac.signal });
+  // 欄を離れたら保存。一瞬遅らせる（11/25：離れる途中に「保存中…」の表示を変えると、Chrome がまだ入力中の欄へ画面を戻し、
+  // 欄から下へスクロールして押したボタン（第4回のスタートなど）が押せないことがあった）
+  app.addEventListener("focusout", e => { if (e.target.closest("[data-key]")) setTimeout(saveIfDirty, 0); }, { signal: ac.signal });
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") saveIfDirty(); }, { signal: ac.signal });
   window.addEventListener("pagehide", saveIfDirty, { signal: ac.signal });
 
@@ -450,6 +455,18 @@ export function mountStudent({ be, user, app, asTeacher }) {
     const op = t.closest("[data-open]");
     if (op) { openLesson(op.dataset.open); return; }
     if (!cur) return;
+    // 先生用：この回の記録を消して最初から（11/14。アプリを直したあと、先生のテスト用の記録が古い形のまま残って、新しい画面が見られないことが多いため）
+    // 2回押して消す（1回目で文言が変わる）。保存は merge なので、項目を空にして上書きする
+    const rs = t.closest("[data-reset-stage]");
+    if (rs && asTeacher) {
+      if (!rs.dataset.armed) { rs.dataset.armed = "1"; rs.textContent = "本当に消す？ もう一度押すと消えます"; return; }
+      const n = note();
+      Object.keys(n.data || {}).forEach(k => { n.data[k] = ""; });
+      n.step = 0; n.submitted = false;
+      cur.onReset?.();
+      await saveNow();
+      renderStep(0); return;
+    }
     if (t.closest("[data-copy]")) { copyPrompt(t.closest("[data-copy]")); return; }
     if (t.closest("[data-gemini-new]")) { // やり直す：覚えたURLを消して、新しいチャットを開く
       note().data.chatUrl = ""; app.querySelectorAll('[data-key="chatUrl"]').forEach(i => { i.value = ""; }); scheduleSave(); refreshChatUrl();
@@ -481,6 +498,7 @@ export function mountStudent({ be, user, app, asTeacher }) {
       LESSONS.forEach((L, i) => {
         const s = saved[i];
         if (s) notes[L.id] = { step: s.step || 0, submitted: !!s.submitted, data: s.data || {}, saved: true };
+        if (s) L.migrate?.(notes[L.id]); // 画面の数を変えた回の、古い記録を合わせる（第4回：11/25）
       });
       const ki = kiOf(user.email);
       if (asTeacher) { // 教員は番号の入力なしで「テスト」として保存

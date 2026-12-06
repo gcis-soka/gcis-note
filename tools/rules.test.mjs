@@ -77,8 +77,8 @@ await t("ほかの期は数えられない", () => assertFails(getCountFromServe
 await t("他人のノートは書けない", () => assertFails(setDoc(doc(s1, "notes", S2.uid + "_L01"), note(S2, { number: 13 }))));
 await t("ノート一覧はまとめて読めない", () => assertFails(getDocs(collection(s1, "notes"))));
 await t("ノートは消せない", () => assertFails(deleteDoc(doc(s1, "notes", S1.uid + "_L01"))));
-await t("入力の項目が多すぎる（31個）と書けない", () => {
-  const big = {}; for (let i = 0; i < 31; i++) big["k" + i] = "x";
+await t("入力の項目が多すぎる（41個）と書けない", () => { // 12/6 上限を30→40に（第4回の項目が増えたため）
+  const big = {}; for (let i = 0; i < 41; i++) big["k" + i] = "x";
   return assertFails(setDoc(doc(s1, "notes", S1.uid + "_L01"), note(S1, { data: big })));
 });
 
