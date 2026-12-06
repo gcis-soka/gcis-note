@@ -1,85 +1,91 @@
-// ステージ8：Quest 4（第4回 12/7 → 第5回 12/14）序の口（できたら）の記録
-// 12/5 先生：計画は第5回へ移した。第4回で選んだ問いについて、簡単に聞いてみる・身近で1つ見てみるなど小さくやってくる。
-// できなかったらそれでよい（「まだ」でも提出できる）。第5回で、冬休みに確かめる計画を立てる
-// 記録は「分かったこと｜やってみて気になったこと」の2列（Quest 3 と同じ形。第6回の RQ の材料になる）
-// data：did（やった／まだ）・yatta・wakatta・kini・zure・hirogeru・yarunara
+// ステージ8：Quest 4（第4回 12/7 → 第5回 12/14）2人に聞いてみる
+// 12/7 先生：計画を立てる前に「小さくやってみる」は難しい → 選んだ問いを2人（学校の先生と、友だちか家族）に話して、
+// 予想と「どうやったら分かりそう？」を聞いてくる。予想が分かれると確かめたくなり、確かめ方のヒントを第5回の計画に持ってこられる
+// 先生は担任・教科の先生・部活の顧問など、だれでもよい。自分の予想は聞き終わるまでナイショ（相手が合わせないように）
+// 基本は2人。1人分でも提出できるが、画面では「1人でも大丈夫」とは言わない（12/7 先生）。未来の回の話は出さない
+// 記録の右の欄は「気になったこと」（1行に1つ。第6回の RQ の材料）
+// data：sensei・sYosou・sHow（先生）／tomo・tYosou・tHow（友だち・家族）／kini
+// 12/7 の前の版（序の口）の data：did・yatta・wakatta・zure・hirogeru・yarunara（書いた人には下に表示だけする）
 import { quest } from "./common.js";
 const MISSION = quest(4);
 
-const ZURE_CHIPS = [
-  { label: "予想どおりだった", text: "予想どおりだった。" },
-  { label: "予想と違った", text: "予想と違って、|" },
-  { label: "意外だったのは", text: "意外だったのは、|" }
-];
 const KINI_CHIPS = [
+  { label: "2人の予想がちがったのは", text: "2人の予想がちがったのは、|" },
   { label: "なぜ〜なんだろう？", text: "なぜ|なんだろう？" },
-  { label: "〜の場合はどうなる？", text: "|の場合はどうなる？" },
-  { label: "人数を増やしても同じ？", text: "人数を増やしても同じ？" }
+  { label: "〜の場合はどうなる？", text: "|の場合はどうなる？" }
 ];
 
-const done = c => c.v("did") === "やった";
-const notYet = c => c.v("did") === "まだ";
+const PEOPLE = [
+  { who: "sensei", yosou: "sYosou", how: "sHow", head: "学校の先生",
+    whoPh: "例：国語の〇〇先生", yosouPh: "例：「好きにはなると思う。ただ、読むのは漫画が多くなるかも」。家にある本の量も大事だと言っていた",
+    howPh: "例：図書委員の人に、小さいころ何を見ていたか聞いてみたら？" },
+  { who: "tomo", yosou: "tYosou", how: "tHow", head: "友だち・家族",
+    whoPh: "例：母", yosouPh: "例：「嫌いにはならないと思う」。自分は字幕でアニメを見ていたけど、本はあまり読まないらしい",
+    howPh: "例：いとこたちに聞いてみたら？" }
+];
 
-// 第4回の計画（選んだ問い・予想・調べ方・序の口）
+const v = (c, k) => String(c.v(k) || "").trim();
+const heard = (c, p) => !!(v(c, p.who) && v(c, p.yosou));
+
 function recapL04(c) {
   const L4 = c.prev("L04"), esc = c.esc;
   return `
     <div class="recap">
       <div class="tc-row"><span>選んだ問い（第4回）</span><b>${esc(L4.toi || "—")}</b></div>
-      <div class="tc-row"><span>予想</span><b>${esc(L4.yosou || "—")}</b></div>
-      ${L4.yotei ? `<div class="tc-row"><span>序の口の計画（前の版の第4回で書いた人）</span><b>${esc(L4.yotei)}</b></div>` : ""}
+      <div class="tc-row"><span>自分の予想（相手にはまだナイショ）</span><b>${esc(L4.yosou || "—")}</b></div>
     </div>`;
+}
+
+// 前の版（序の口）で書いた記録。消さずに見えるようにだけしておく
+function oldRecord(c) {
+  const d = k => v(c, k), esc = c.esc;
+  if (!d("yatta") && !d("wakatta") && !d("yarunara")) return "";
+  const row = (k, label) => d(k) ? `<div class="tc-row"><span>${label}</span><b>${esc(d(k)).replace(/\n/g, "<br>")}</b></div>` : "";
+  return `
+    <details class="memo-fold">
+      <summary>前の画面で書いた記録</summary>
+      <div class="recap">${row("yatta", "やったこと")}${row("wakatta", "分かったこと")}${row("zure", "予想とのズレ")}${row("hirogeru", "次は、どう広げたい？")}${row("yarunara", "やるとしたら")}</div>
+    </details>`;
 }
 
 export const R04 = {
   id: "R04",
   quest: 4,
-  title: "序の口（できたら）",
-  sub: "第5回（12/14）までに。選んだ問いについて小さくやってみよう。できなくてもOK",
-  mapAt: 4, // 計画（提出すると「着手」へ）
+  title: "2人に聞いてみよう",
+  sub: "12/14（月）までに。選んだ問いを、学校の先生と、友だちか家族に話してみよう",
+  mapAt: 4,
   after: "L04",
   uses: ["L04"],
-  steps: [{ title: "序の口の記録", mins: 0 }],
+  steps: [{ title: "2人に聞いた記録", mins: 0 }],
   geminiKey: "",
 
   render(i, c) {
     const { field } = c;
-    let body = "";
-    if (done(c)) body = `
-      ${field("yatta", "やったこと（いつ・だれに／何で・どれくらい）", { rows: 2, placeholder: "例：12/9に家族3人に「勉強するとき音楽は流す？」と聞いた／12/10に家で、無音と雑音で15分ずつ計算問題を解いた" })}
-      <div class="memo2">
-        ${field("wakatta", "分かったこと（見たこと・数字も）", { rows: 5, placeholder: "例：無音は12問・14問、雑音ありは15問・15問。雑音ありの方が時計を見る回数が少なかった" })}
-        ${field("kini", "やってみて気になったこと（1行に1つ）", { rows: 5, placeholder: "えっ？と思ったこと・疑問・計画でうまくいかなかったところ", chips: KINI_CHIPS })}
-      </div>
-      ${field("zure", "予想とのズレ", { rows: 2, hint: "書き出しを押すと入ります", chips: ZURE_CHIPS })}
-      ${field("hirogeru", "次は、どう広げたい？（なくてもOK）", { rows: 2, placeholder: "例：自分だけでなく、クラスの友だち10人にもやってもらいたい" })}
-      <p class="note">第5回では、ここで分かったことも使って、<b>冬休みに確かめる計画</b>を立てます。</p>`;
-    if (notYet(c)) body = `
-      ${field("yarunara", "やるとしたら、何をしてみたい？（なくてもOK）", { type: "line", placeholder: "例：家族に「勉強するとき音楽は流す？」と聞いてみたい" })}
-      <p class="note">大丈夫。第5回で、冬休みに確かめる計画を立てます。</p>`;
+    const card = p => `
+      <div class="askcard">
+        <h3>${p.head}</h3>
+        ${field(p.who, "だれに聞いた？", { type: "line", placeholder: p.whoPh })}
+        ${field(p.yosou, "その人の予想と、そう思った理由", { rows: 4, placeholder: p.yosouPh })}
+        ${field(p.how, "「どうやったら分かりそう？」", { rows: 2, placeholder: p.howPh })}
+      </div>`;
     return `
       ${recapL04(c)}
-      <p><b>選んだ問いについて、何か小さくやってみた？</b>（簡単に聞いてみる・身近で1つ見てみる など）</p>
-      <div class="choice">
-        <button type="button" class="choice-btn ${done(c) ? "on" : ""}" data-did="やった">やった</button>
-        <button type="button" class="choice-btn ${notYet(c) ? "on" : ""}" data-did="まだ">まだ（できなかった）</button>
-      </div>
-      ${body}
+      <p><b>選んだ問いを2人に話して、「どうなってると思う？」と聞いてみよう。</b>そのあと「それって、どうやったら分かりそう？」とも聞いてみよう。</p>
+      <ul class="hint">
+        <li>自分の予想は、聞き終わるまでナイショ。</li>
+        <li>先生は、担任・教科の先生・部活の顧問など、だれでもOK。話しかけ方の例：「GCISの探究で〇〇について考えているんですが、先生はどうなってると思いますか？」</li>
+      </ul>
+      <div class="ask2">${PEOPLE.map(card).join("")}</div>
+      ${field("kini", "聞いてみて気になったこと（1行に1つ）", { rows: 4, hint: "2人の予想は、同じだった？ちがった？", placeholder: "えっ？と思ったこと・新しく出てきた疑問", chips: KINI_CHIPS })}
+      ${oldRecord(c)}
       ${c.submitted ? `<p class="okmsg">提出済み ✓　あとから直しても自動で保存されます。</p>` : ""}`;
   },
 
   canNext(i, c) {
-    return done(c) ? !!(c.v("yatta") && c.v("wakatta")) : notYet(c); // 「まだ」はそのまま出せる（12/5 先生）
+    return PEOPLE.some(p => heard(c, p)); // 1人分でも出せる（画面では言わない：12/7 先生）
   },
-  need(i, c) {
-    if (done(c)) return ["「やったこと」と「分かったこと」"];
-    return ["「やった」か「まだ」"];
-  },
-
-  onClick(t, c) {
-    const b = t.closest("[data-did]");
-    if (b) { c.set("did", b.dataset.did); c.rerender(); return true; }
-    return false;
+  need() {
+    return ["聞いた人と、その人の予想"];
   }
 };
 

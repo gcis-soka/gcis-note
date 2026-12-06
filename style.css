@@ -615,3 +615,11 @@ body.pip { margin: 0; font-size: 15px; background: var(--card); }
   .ring { height: 360px; } .ring::before { width: 260px; height: 260px; margin: -130px 0 0 -130px; }
   .sort-card.puck { width: 140px; height: 140px; margin: -70px 0 0 -70px; padding: 16px; } .puck-q { font-size: 11px !important; }
 }
+/* Quest 4：2人に聞く（12/7）。先生｜友だち・家族の2枚を横に並べる */
+.ask2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 8px 0; }
+.askcard { border: 2px solid var(--line); border-radius: 14px; padding: 2px 14px 4px; }
+.card .askcard h3 { font-size: 17px; margin: 12px 0 0; color: var(--accent); }
+.askcard .field { margin: 10px 0; }
+ul.hint { padding-left: 1.2em; margin: 6px 0 10px; }
+ul.hint li { margin: 2px 0; }
+@media (max-width: 640px) { .ask2 { grid-template-columns: 1fr; } }

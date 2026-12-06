@@ -17,6 +17,12 @@ const br = t => esc(t || "").replace(/\n/g, "<br>");
 // Quest 3 のメモ（論文ごと：wakatta・wakatta2 など）をまとめて1行に（11/9）
 const memoItem = (d, k, label) => `<div class="tc-row"><span>${label}</span><b>${br(memoText(d, k)) || "—"}</b></div>`;
 const didChip = x => x === "やった" ? `<span class="mchip">やった</span>` : x === "まだ" ? `<span class="mchip zero">まだ</span>` : "";
+// Quest 4（12/7）：聞いた人数（だれ＋予想が書いてある人）と、1人分のセル
+const askN = d => [[d.sensei, d.sYosou], [d.tomo, d.tYosou]].filter(([w, y]) => String(w || "").trim() && String(y || "").trim()).length;
+const askChip = d => { const n = askN(d); return `<span class="mchip${n ? "" : " zero"}">${n}人</span>`; };
+const askCell = (who, yosou, how) => who || yosou
+  ? `<b>${esc(who || "")}</b>${who && yosou ? "：" : ""}${br(yosou)}${how ? `<br><span class="hint">→ ${esc(how)}</span>` : ""}`
+  : "";
 function resultRows(d) {
   return d.did === "まだ"
     ? `<div class="tc-row"><span>${MISSION}</span><b>まだ</b></div>${item(d, "yarunara", "やるとしたら")}`
@@ -284,29 +290,37 @@ const VIEWS = {
   },
   R04: {
     tab: quest(4), date: "2026-12-08", noStall: true, // 家でやるので「止まってる？」は出さない
+    // 12/7 作り直し：2人（学校の先生／友だち・家族）に話して、予想と「どうやったら分かりそう？」を聞いてくる。前の版（序の口）の記録も見えるようにする
     stepNames: ["記録"],
-    head: ["選んだ問い（第4回）", "やった？", "やったこと", "分かったこと", "気になったこと", "予想とのズレ"],
+    head: ["選んだ問い（第4回）", "聞いた人", "先生の予想", "友だち・家族の予想", "気になったこと"],
     cells: r => {
       const d = r.note?.data || {}, s = r.l04?.data || {};
-      return [esc(s.toi || ""), didChip(d.did), esc(d.did === "まだ" ? d.yarunara || "" : d.yatta || ""), br(d.wakatta), br(d.kini), esc(d.zure || "")];
+      return [esc(s.toi || ""), r.note ? askChip(d) : "", askCell(d.sensei, d.sYosou, d.sHow), askCell(d.tomo, d.tYosou, d.tHow), br(d.kini || d.wakatta)];
     },
     nowrap: [1],
     chips(rs) {
-      const n = x => rs.filter(r => (r.note?.data?.did || "") === x).length;
+      const n = k => rs.filter(r => r.note && askN(r.note.data || {}) === k).length;
       return rs.some(r => r.note)
-        ? `<span class="hint">${quest(4)}：</span><span class="mchip">やった <b>${n("やった")}</b></span><span class="mchip zero">まだ <b>${n("まだ")}</b></span>`
+        ? `<span class="hint">${quest(4)}：</span><span class="mchip">2人 <b>${n(2)}</b></span><span class="mchip">1人 <b>${n(1)}</b></span><span class="mchip zero">0人 <b>${n(0)}</b></span>`
         : "";
     },
     detail(r) {
       const d = r.note?.data || {}, s = r.l04?.data || {};
+      const old = d.yatta || d.wakatta || d.yarunara
+        ? `<div class="recap"><div class="tc-row"><span>前の版（序の口）で書いた記録</span><b>${esc(d.did || "")}</b></div>${d.did === "まだ" ? item(d, "yarunara", "やるとしたら") : `${item(d, "yatta", "やったこと")}${item(d, "wakatta", "分かったこと")}${item(d, "zure", "予想とのズレ")}${item(d, "hirogeru", "次はどう広げたい")}`}</div>`
+        : "";
       return `
-        <div class="recap">${item(s, "toi", "選んだ問い（第4回）")}${item(s, "yosou", "予想")}${item(s, "houhou", "調べ方")}${item(s, "yotei", "序の口の計画")}${item(s, "yotei2", "冬休みの計画")}${item(s, "anzen", "気をつけること")}</div>
-        ${d.did === "まだ" ? item(d, "yarunara", "いつ・何からやる") : `${item(d, "yatta", "やったこと")}${item(d, "wakatta", "分かったこと")}${item(d, "kini", "やってみて気になったこと")}${item(d, "zure", "予想とのズレ")}${item(d, "hirogeru", "次はどう広げたい")}`}`;
+        <div class="recap">${item(s, "toi", "選んだ問い（第4回）")}${item(s, "yosou", "自分の予想")}</div>
+        ${item(d, "sensei", "先生（だれ）")}${item(d, "sYosou", "先生の予想と理由")}${item(d, "sHow", "先生：どうやったら分かりそう？")}
+        ${item(d, "tomo", "友だち・家族（だれ）")}${item(d, "tYosou", "友だち・家族の予想と理由")}${item(d, "tHow", "友だち・家族：どうやったら分かりそう？")}
+        <div class="tc-row"><span>気になったこと</span><b>${br(d.kini) || "—"}</b></div>
+        ${old}`;
     },
-    csvHead: ["選んだ問い（第4回）", "序の口の計画", "やった／まだ", "やったこと", "分かったこと", "やってみて気になったこと", "予想とのズレ", "次はどう広げたい", "いつ・何からやる"],
+    csvHead: ["選んだ問い（第4回）", "自分の予想", "先生（だれ）", "先生の予想と理由", "先生：どうやったら分かりそう？", "友だち・家族（だれ）", "友だち・家族の予想と理由", "友だち・家族：どうやったら分かりそう？", "気になったこと",
+      "前の版：やった／まだ", "前の版：やったこと", "前の版：分かったこと", "前の版：予想とのズレ", "前の版：次はどう広げたい", "前の版：やるとしたら"],
     csvRow: r => {
       const d = r.note?.data || {}, s = r.l04?.data || {};
-      return [s.toi, s.yotei, d.did, d.yatta, d.wakatta, d.kini, d.zure, d.hirogeru, d.yarunara];
+      return [s.toi, s.yosou, d.sensei, d.sYosou, d.sHow, d.tomo, d.tYosou, d.tHow, d.kini, d.did, d.yatta, d.wakatta, d.zure, d.hirogeru, d.yarunara];
     }
   }
 };
@@ -705,9 +719,9 @@ export function mountTeacher({ be, app, dlg }) {
           nani: s4 === 8 ? "（確かめることの例）" : "", yotei: s4 === 8 ? "（序の口の例）12/9に家で15分ずつ2回" : "", yotei2: s4 === 8 ? "（冬休みの例）クラスの10人に" : "", anzen: s4 === 8 ? "名前や連絡先は集めない。" : "" } });
       if (s4 !== 8 || i % 5 === 0) continue;
       nt.push({ uid, lesson: "R04", step: 0, submitted: i % 3 !== 1, updatedAt: new Date(Date.now() - (i % 8) * 60000),
-        data: i % 4 === 1
-          ? { did: "まだ", yarunara: "（例）12/12の放課後に、まず自分で試す" }
-          : { did: "やった", yatta: "（やったことの例）12/9に家で15分ずつ2回", wakatta: "（分かったことの例）無音12問、雑音15問", kini: "（例）歌詞のある曲だとどうなる？\n友だちでも同じ？", zure: "予想どおりだった。" } });
+        data: { sensei: "（例）数学の〇〇先生", sYosou: "（先生の予想の例）音の大きさによると思う。小さければ速くなるかも", sHow: i % 2 ? "（例）音の大きさを変えて比べてみたら？" : "",
+          ...(i % 4 === 1 ? {} : { tomo: "（例）母", tYosou: "（家族の予想の例）静かなほうが集中できると思う", tHow: "" }),
+          kini: "（例）2人の予想がちがったのは、音の大きさを考えたかどうか\n先生は音楽を流して仕事する？" } });
     }
     return [st, nt];
   }
