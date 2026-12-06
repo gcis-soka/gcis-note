@@ -244,7 +244,9 @@ const COMPASS = ["定義", "原因", "信ぴょう性", UNKNOWN, null, "比較",
 // 12/6 先生：円形に並べる。真上に「わからない」、右上から時計回りに 1 定義 … 7 方法・関連性
 // はじいた向き（右から反時計回りに 0〜7）→ 種類
 const DIR8 = ["原因", "定義", UNKNOWN, "方法・関連性", "影響", "先行研究", "比較", "信ぴょう性"];
-const RING = { [UNKNOWN]: [50, 12], "定義": [77, 24], "原因": [88, 50], "信ぴょう性": [77, 76], "比較": [50, 88], "先行研究": [23, 76], "影響": [12, 50], "方法・関連性": [23, 24] };
+const RING = { [UNKNOWN]: [50, 12.5], "定義": [76.5, 23.5], "原因": [87.5, 50], "信ぴょう性": [76.5, 76.5], "比較": [50, 87.5], "先行研究": [23.5, 76.5], "影響": [12.5, 50], "方法・関連性": [23.5, 23.5] };
+// まん中の丸に問いそのものを出す（12/6 先生）。長さで字の大きさを変える
+const puckSize = t => { const n = [...String(t || "")].length; return n <= 16 ? 18 : n <= 30 ? 15 : n <= 48 ? 13 : 12; };
 // 7種類の見方（説明・ことば・例）。AIへの依頼文と、画面の下の表で使う
 const KGUIDE = {
   "定義": ["言葉の意味・中身をはっきりさせる", "〜ってどういうこと？", "「おいしい」ってどういうこと？"],
@@ -261,9 +263,10 @@ function promptSort(c) {
   return "私は高校1年生です。探究の授業で出した問いを、次の7種類に分けたいです。\n" +
     QTYPES.map((t, j) => `${j + 1}. ${t.k}：${KGUIDE[t.k][0]}（例：${KGUIDE[t.k][2]}）`).join("\n") + "\n" +
     `私の問い：\n${qs.map((q, j) => `${j + 1}. ${tail(q.t)}`).join("\n")}\n` +
-    "それぞれの問いが7種類のどれに近いかと、そう考えた理由を、「番号｜種類｜理由」の表にしてください。理由は「〜を確かめる問いだから信ぴょう性」のように30字以内で書いてください。" +
-    "2つの種類が入っている問いは、両方を書いてください。むずかしくて自信がないときは、種類の欄に「自信がない」とはっきり書き、理由の欄に迷っている種類を書いてください。" +
-    "問いは書き直さないでください。表のあとには何も書かないでください。";
+    "それぞれの問いが7種類のどれに近いかを、表にせず、次の形で書いてください。\n" +
+    "1. （私の問いを、番号つきでそのまま写す。書き直したり、短くしたりしない）\n　→【種類】そう考えた理由（30字以内。例：〜を確かめる問いだから）\n" +
+    "2つの種類が入っている問いは【方法・関連性／定義】のように両方を書いてください。むずかしくて自信がないときは、【自信がない：定義か先行研究】のように、はっきりそう書いてください。" +
+    "最後のあとには何も書かないでください。";
 }
 const numOf = k => { const j = QTYPES.findIndex(x => x.k === k); return j >= 0 ? `${j + 1} ` : ""; };
 function sortHtml(c) {
@@ -272,17 +275,16 @@ function sortHtml(c) {
   const q = qs[sortAt] || qs[0], left = qs.filter(x => !x.k).length;
   const cnt = k => qs.filter(x => x.k === k).length;
   return `
-    <div class="sort-q-band"><small>問い ${sortAt + 1} / ${qs.length}　<span>${left ? `あと ${left} 個` : "全部分けられた！ 次へ進もう"}</span></small>
-      <p class="sort-q">${esc(q.t)}</p>${q.k ? `<em class="ktag" style="${kc(q.k)}">${esc(numOf(q.k) + q.k)}</em>` : ""}</div>
+    <p class="sort-pos2">問い <b>${sortAt + 1}</b> / ${qs.length}　<span>${left ? `あと ${left} 個` : "全部分けられた！ 次へ進もう"}</span></p>
     <div class="ring">
       ${Object.entries(RING).map(([k, [x, y]]) => {
         const t = QTYPES.find(z => z.k === k);
         return `<button type="button" class="kbox ring-c ${q.k === k ? "on" : ""} ${t ? "" : "unk"}" style="left:${x}%;top:${y}%;${kc(k)}" data-qtype="${sortAt}" data-k="${k}">
           ${t ? `<em>${QTYPES.indexOf(t) + 1}</em>` : ""}<b>${k === "方法・関連性" ? "方法・<br>関連性" : k === UNKNOWN ? "わから<br>ない" : k}</b>${t ? `<small>${({ "方法・関連性": "関係ある？", "先行研究": "調べた人は？" })[k] || KGUIDE[k][1].replace("〜って", "〜って<br>")}</small>` : ""}${cnt(k) ? `<i>${cnt(k)}</i>` : ""}</button>`;
       }).join("")}
-      <div class="sort-card puck" data-sortcard aria-label="はじく">？<small>はじく</small></div>
+      <div class="sort-card puck" data-sortcard><p class="puck-q" style="font-size:${puckSize(q.t)}px">${esc(q.t)}</p>${q.k ? `<em class="ktag" style="${kc(q.k)}">${esc(numOf(q.k) + q.k)}</em>` : `<small>はじく</small>`}</div>
     </div>
-    <p class="hint sort-how">まん中の丸を、種類の方へ<b>はじく</b>（まわりの丸を押してもOK）。AIと違ってもOK。</p>
+    <p class="hint sort-how">まん中の問いを、種類の方へ<b>はじく</b>（まわりの丸を押してもOK）。AIと違ってもOK。</p>
     <div class="sort-move">
       <button type="button" class="link" data-sortgo="prev" ${sortAt <= 0 ? "disabled" : ""}>← 前の問い</button>
       <button type="button" class="link" data-sortgo="next" ${sortAt >= qs.length - 1 ? "disabled" : ""}>次の問い →</button>
@@ -324,12 +326,13 @@ if (typeof document !== "undefined") {
     if (!card || !ctxRef || sorting) return;
     drag = { card, x: e.clientX, y: e.clientY, t: Date.now(), id: e.pointerId };
     card.setPointerCapture?.(e.pointerId);
-    card.style.transition = "none";
+    card.style.transition = "transform .12s"; // 押したらすぐ小さく（周りの丸を隠さない）
+    if (card.classList.contains("puck")) card.style.transform = "scale(.5)";
   });
   document.addEventListener("pointermove", e => {
     if (!drag || e.pointerId !== drag.id) return;
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-    drag.card.style.transform = `translate(${dx}px, ${dy}px) rotate(${dx / 30}deg)`;
+    drag.card.style.transform = `translate(${dx}px, ${dy}px) scale(${drag.card.classList.contains("puck") ? .5 : 1}) rotate(${dx / 30}deg)`;
     const k = Math.hypot(dx, dy) > 30 ? DIR8[(Math.round(Math.atan2(-dy, dx) / (Math.PI / 4)) + 8) % 8] : "";
     ctxRef.app.querySelectorAll(".kbox").forEach(b => b.classList.toggle("aim", b.dataset.k === k));
   });

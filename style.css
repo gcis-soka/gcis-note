@@ -602,3 +602,16 @@ body.pip { margin: 0; font-size: 15px; background: var(--card); }
 .kguide th { white-space: nowrap; font-weight: 700; color: var(--kc); }
 .kguide th i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--kc); margin-right: 6px; }
 .kguide td small { color: var(--sub); }
+/* 12/6 まん中の丸に問いそのもの。周りは半径180pxに広げる。はじく間は小さく */
+.ring { height: 480px; }
+.ring::before { width: 360px; height: 360px; margin: -180px 0 0 -180px; }
+.sort-card.puck { width: 196px; height: 196px; margin: -98px 0 0 -98px; padding: 26px; box-sizing: border-box; font-size: 15px; gap: 6px; cursor: grab; touch-action: none; }
+.puck-q { margin: 0; font-weight: 700; line-height: 1.45; text-align: center; color: var(--ink); word-break: break-all; }
+.sort-card.puck .ktag { min-width: 0; font-size: 11px; }
+.sort-pos2 { text-align: center; margin: 10px 0 0; font-size: 13px; color: var(--sub); }
+.sort-pos2 b { font-size: 16px; color: var(--ink); }
+.sort-pos2 span { margin-left: 8px; }
+@media (max-width: 560px) {
+  .ring { height: 360px; } .ring::before { width: 260px; height: 260px; margin: -130px 0 0 -130px; }
+  .sort-card.puck { width: 140px; height: 140px; margin: -70px 0 0 -70px; padding: 16px; } .puck-q { font-size: 11px !important; }
+}
