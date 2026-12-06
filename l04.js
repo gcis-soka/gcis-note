@@ -905,7 +905,7 @@ const L04Main = {
         <div class="tc-row big"><span>選んだ問い${picked?.k && picked.k !== UNKNOWN ? `（${esc(picked.k)}）` : ""}</span><b>${esc(d.toi || "—")}</b></div>
         <div class="tc-row"><span>予想</span><b>${esc(d.yosou || "—")}</b></div>
       </div>
-      <div class="share"><b>次は ${quest(4)}：序の口（できたら・12/14まで）</b><p>選んだ問いについて、<b>簡単に聞いてみる・身近で1つ見てみる</b>など、小さくやってみよう。やったら、その日のうちに${quest(4)}に書こう。</p></div>
+      <div class="share"><b>次は ${quest(4)}：2人に聞いてみよう（12/14まで）</b><p>選んだ問いを、<b>学校の先生</b>と、<b>友だちか家族</b>に話して、予想を聞いてみよう。聞いたら、その日のうちに${quest(4)}に書こう。</p></div>
       ${c.submitted ? `<p class="okmsg">提出済み ✓　あとから直しても自動で保存されます。</p>` : ""}`;
   },
 
