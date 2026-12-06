@@ -515,13 +515,16 @@ body.pip { margin: 0; font-size: 15px; background: var(--card); }
 .day-flow li:not(:last-child)::after { content: "→"; margin-left: 16px; color: var(--sub); font-weight: 400; }
 .tut-count { text-align: center; margin: 0 0 4px; }
 .tut-count b { font-size: 24px; color: var(--accent); }
-/* 12/6 QFTの見本（早送り） */
-.qft-demo { border: 1px dashed var(--accent); border-radius: 12px; padding: 10px 14px; margin: 6px 0 14px; }
-.demo-head { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
-.demo-head span { font-size: 12px; font-weight: 700; color: var(--sub); }
-.demo-head .timer { font-size: 22px; }
-.demo-head .link { margin-left: auto; }
-.demo-list { min-height: 2em; }
-.demo-list li.pop { animation: demopop .35s ease-out; }
-@keyframes demopop { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+/* 12/6 QFTの見本（動かさない・灰色の枠で本物のお題と分ける） */
+.qft-demo { border-radius: 12px; padding: 10px 16px; margin: 6px 0 14px; background: #f2f0eb; }
+.demo-label { margin: 0; font-size: 12px; font-weight: 700; color: var(--sub); }
+.demo-odai { margin: 2px 0 6px; }
+.demo-odai b { font-size: 18px; }
+.demo-qs { list-style: none; padding: 0; margin: 0 0 8px; display: flex; flex-wrap: wrap; gap: 6px; }
+.demo-qs li { padding: 3px 10px; border-radius: 999px; background: #fff; font-size: 14px; }
+.demo-rules p { margin: 4px 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: 14px; }
+.demo-rules .ng { color: var(--sub); text-decoration: line-through; }
+.demo-rules .ok { font-weight: 700; color: var(--accent); }
+.demo-rules small { color: var(--sub); }
+.demo-foot { margin: 6px 0 0; font-size: 14px; font-weight: 700; }
 .tut-how p { margin: 4px 0 0; }
