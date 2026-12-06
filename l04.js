@@ -48,6 +48,23 @@ export const QTYPES = [
   { k: "方法・関連性", ex: "○○と△△の関連は？", c: "#a8700a" }
 ];
 const UNKNOWN = "わからない";
+// 12/6 先生：分類がむずかしい → 箱に画面3と同じ「太字のことば」を書き、問いの言葉から「たぶんこれ？」を光らせる。
+// AIは使わない。問いの文に決まった言葉が入っているかを見るだけ（いちばん前に出てくる言葉の種類）。決めるのは生徒
+const KWORD = { "定義": "〜ってどういうこと？", "原因": "なぜ〜？", "信ぴょう性": "本当に〜？", "比較": "〜でも同じ？", "先行研究": "〜を調べた人はいる？", "影響": "〜と何が起こる？", "方法・関連性": "〜は関係ある？／どうすれば？" };
+const KGUESS = [
+  ["定義", /って何|ってなに|ってなん|とは|どういうこと|どういう意味|の意味|意味は/],
+  ["原因", /なぜ|どうして|なんで|理由/],
+  ["信ぴょう性", /本当|ほんとう|ホント|正しい/],
+  ["比較", /比べ|くらべ|比較|違い|ちがい|違う|同じ|より/],
+  ["先行研究", /調べた人|研究|これまで|今まで|先行/],
+  ["影響", /どうなる|起こる|起きる|影響|変わる|変化/],
+  ["方法・関連性", /関係|関連|つながり|どうすれば|どうやって|どのように|方法/]
+];
+function guessType(t) {
+  let best = null, at = Infinity;
+  KGUESS.forEach(([k, re]) => { const m = String(t || "").search(re); if (m >= 0 && m < at) { at = m; best = k; } });
+  return best;
+}
 // 種類の色（わからない・まだ は灰色）
 const kc = k => `--kc:${QTYPES.find(x => x.k === k)?.c || "#8a8f98"}`;
 const TYPE_ORDER = [...QTYPES.map(x => x.k), UNKNOWN];
@@ -231,15 +248,16 @@ function sortHtml(c) {
   if (!qs.length) return `<p class="hint">問いがありません。前の画面で問いを出そう。</p>`;
   const q = qs[sortAt] || qs[0], left = qs.filter(x => !x.k).length;
   const cnt = k => qs.filter(x => x.k === k).length;
+  const maybe = q.k ? null : guessType(q.t);
   return `
     <div class="sort-pos"><span>${sortAt + 1} / ${qs.length}</span><span>${left ? `あと ${left} 個` : "全部分けられた！ 次へ進もう"}</span></div>
     <div class="compass">${COMPASS.map(k => {
       if (!k) return `<div class="sort-card" data-sortcard><div class="sort-q">${esc(q.t)}</div>${q.k ? `<em class="ktag" style="${kc(q.k)}">${esc(numOf(q.k) + q.k)}</em>` : ""}</div>`;
       const t = QTYPES.find(x => x.k === k);
-      return `<button type="button" class="kbox ${q.k === k ? "on" : ""} ${t ? "" : "unk"}" style="${kc(k)}" data-qtype="${sortAt}" data-k="${k}">
-        <b>${numOf(k)}${k}</b>${t ? `<span>${t.ex}</span>` : ""}<i>${cnt(k) || ""}</i></button>`;
+      return `<button type="button" class="kbox ${q.k === k ? "on" : ""} ${maybe === k ? "maybe" : ""} ${t ? "" : "unk"}" style="${kc(k)}" data-qtype="${sortAt}" data-k="${k}">
+        ${maybe === k ? `<em class="maybe-tag">たぶん</em>` : ""}<b>${numOf(k)}${k}</b>${t ? `<span>${KWORD[k] || t.ex}</span>` : ""}<i>${cnt(k) || ""}</i></button>`;
     }).join("")}</div>
-    <p class="hint sort-how">カードを箱の方へ<b>はじく</b>か、箱を<b>押す</b>と送れます。</p>
+    <p class="hint sort-how">カードを箱の方へ<b>はじく</b>か、箱を<b>押す</b>と送れます。「たぶん」は問いの言葉から見た目安。2つ入っていたら、気になるほうでOK。</p>
     <div class="sort-move">
       <button type="button" class="link" data-sortgo="prev" ${sortAt <= 0 ? "disabled" : ""}>← 前の問い</button>
       <button type="button" class="link" data-sortgo="next" ${sortAt >= qs.length - 1 ? "disabled" : ""}>次の問い →</button>
@@ -447,8 +465,8 @@ const demoHtml = () => `
 function tutExamples(c) {
   const esc = c.esc, mine = tutOf(c);
   return `
-    ${mine.length ? `<p class="tut-count">20秒で <b>${mine.length}</b> 個。1つの「いい問い」を考えるより、ずっとたくさん出たはず。</p>` : ""}
-    <p class="okay-big">こんな問いでも、全然いい。</p>
+    <div class="tut-count"><p class="tc-n">${TUT_SEC}秒で <b>${mine.length}</b> 個</p>
+      <p>${mine.length >= 3 ? "いいペース！ 本番もこの調子で。" : mine.length ? "出せたね。次は、もっと気軽にどんどん。" : "だいじょうぶ。下の例を見てみよう。"}</p></div>
     <div class="odai"><span>お題</span><b>${esc(TUT_ODAI)}</b></div>
     <div class="qft-cols">
       <div><p class="qft-cap">たとえば</p><ul class="qlist ex">${TUT_EX.map(t => `<li><span>${esc(t)}</span></li>`).join("")}</ul></div>
