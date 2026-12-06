@@ -302,7 +302,7 @@ export function mountStudent({ be, user, app, asTeacher }) {
       <section class="card">
         <p class="eyebrow">${stageLabel(cur)}</p>
         ${one ? "" : progress(n.step)}
-        <div class="step-head"><h2>${one ? "" : `${n.step + 1}. `}${title}</h2></div>${"" /* 目安の分は生徒に出さない（12/6 先生。mins は教員画面・メモ用に残す） */}
+        <div class="step-head"><h2>${one ? "" : `${n.step + 1}. `}${title}</h2>${s.mins ? `<span class="mins">目安 ${s.mins}分</span>` : ""}</div>
         ${cur.render(n.step, c)}
         ${nav(n.step, canGo(n.step, c), nextLabel)}
         ${asTeacher ? `<p class="test-reset"><button type="button" class="link small" data-reset-stage>先生用：この回の記録を消して、はじめからやり直す</button>（生徒には出ません）</p>` : ""}
