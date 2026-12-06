@@ -499,3 +499,12 @@ body.pip { margin: 0; font-size: 15px; background: var(--card); }
 .star-box p { margin: 2px 0; }
 .taggrow { font-style: normal; font-size: 11px; padding: 1px 6px; border-radius: 4px; background: var(--accent-soft); color: var(--accent); margin-left: 6px; white-space: nowrap; }
 .qg.grown-g { border: 2px solid var(--accent); margin-bottom: 10px; }
+/* 12/6 タイムアタック中：上は お題 → 時間・入力欄・個数 だけ。ルールは下に小さく。スタート直後は3・2・1 */
+.qft-sticky .run-odai { margin: 0 0 8px; padding: 10px 16px; }
+.qft-sticky .run-odai b { font-size: 22px; }
+.qft-sticky .qft-bar { grid-template-columns: auto 1fr auto; }
+.qft-rules.mini { font-size: 13px; font-weight: 400; padding: 6px 12px; margin: 8px 0 12px; border: none; background: #fdf3dc; color: var(--sub); }
+.qft-rules.mini ol { margin: 0; }
+.timer.ready { color: var(--accent); font-size: 36px; }
+.qft-sticky .timer { font-size: 36px; }
+@media (max-width: 560px) { .qft-sticky .qft-bar { grid-template-columns: auto auto; } .qft-sticky .qft-bar .qadd { grid-column: 1 / -1; grid-row: 2; } }

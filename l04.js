@@ -28,6 +28,8 @@ const GOOD_N = 8, OK_N = 5;
 // QFTの4つのルール（スタート前と同じ文言）。本番中・練習中も、入力欄の上に目立つように出し、時間・入力欄と一緒に上にとめる（11/13 先生：1行の略した形では約束が伝わらない）
 const RULES = ["できるだけたくさんの問いをつくる（量が大事。質はあとから）", "問いを評価したり、答えたりしない", "思いついたとおりに書く", "意見や主張は「？」で終わる形に直す（「？」がないと自動でつきます）"];
 const RULES_BOX = `<div class="qft-rules"><b>QFTの4つのルール</b><ol>${RULES.map(r => `<li>${r}</li>`).join("")}</ol></div>`;
+const RULES_MINI = `<div class="qft-rules mini"><ol>${RULES.map(r => `<li>${r.replace(/（.*?）/g, "")}</li>`).join("")}</ol></div>`;
+const READY_MS = 3000; // スタートを押してから「3・2・1」。この間は時間が減らない（12/6 先生：読む間に時間が進む）
 const tail = s => String(s || "").trim().replace(/[。．.、,，！!\s　]+$/u, "");
 
 // 問いの7種類（課題研究メソッド p.44・1学期 第1回のスライド）
@@ -170,17 +172,20 @@ const addBox = (label = "追加", ph = "思いついた問いを入れて Enter"
 
 // タイムアタック中の上の帯：ルール → 残り時間 → 入力欄・個数（11/13 先生）。追加ボタンはなく Enter で入れる
 // form にして、スマホのキーボードの「完了」でも入るようにする（変換中の Enter では送られない）
-function runSticky(c, { tut, n, ph }) {
+// 12/6 先生：ルールが上で大きいと、読んでいるうちに時間が進み、何をするか分からないまま終わる。
+// → 上にとめるのは「お題」と「時間・入力欄・個数」だけ。ルールは入力欄の下に小さく（説明は始める前の画面でしている）
+function runSticky(c, { tut, n, ph, odai }) {
   const sec = tut ? TUT_SEC : QFT_MIN * 60;
   return `
     <div class="qft-sticky">
-      ${RULES_BOX}
-      <div class="qft-time"><span>残り時間</span><b class="timer" data-timer="${tut ? "tut" : "qft"}">${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}</b></div>
+      <div class="odai run-odai"><span>お題</span><b>${c.esc(odai)}</b></div>
       <div class="qft-bar">
+        <div class="timer" data-timer="${tut ? "tut" : "qft"}">${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}</div>
         <form class="qadd" data-qadd-form><input type="text" data-qadd-input placeholder="${ph}" autocomplete="off" enterkeyhint="done"></form>
         <div class="qcount"><b data-qcount>${n}</b><span>個</span></div>
       </div>
-    </div>`;
+    </div>
+    ${RULES_MINI}`;
 }
 if (typeof document !== "undefined") {
   document.addEventListener("submit", e => {
@@ -314,7 +319,7 @@ function addQuestion(c, input, ai = false) {
 
 function startRound(c) {
   c.set("qftPhase", "run");
-  c.set("qftEnd", Date.now() + QFT_MIN * 60 * 1000);
+  c.set("qftEnd", Date.now() + READY_MS + QFT_MIN * 60 * 1000);
   c.rerender(); window.scrollTo(0, 0); // スタートのボタンの位置のままだと、お題が上に隠れる
   setTimeout(() => c.app.querySelector("[data-qadd-input]")?.focus(), 50);
 }
@@ -352,10 +357,13 @@ function ensureTick() {
     const el = document.querySelector("[data-timer]");
     if (!el || !ctxRef) { clearInterval(tickId); tickId = null; return; }
     const tut = el.dataset.timer === "tut";
+    const total = (tut ? TUT_SEC : QFT_MIN * 60) * 1000;
     const left = Math.max(0, Number(ctxRef.d[tut ? "tutEnd" : "qftEnd"] || 0) - Date.now());
-    const s = Math.ceil(left / 1000);
-    el.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-    el.classList.toggle("hurry", s <= (tut ? 5 : 30));
+    const ready = left > total; // スタート直後の「3・2・1」
+    const s = Math.ceil(Math.min(left, total) / 1000);
+    el.textContent = ready ? String(Math.ceil((left - total) / 1000)) : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+    el.classList.toggle("ready", ready);
+    el.classList.toggle("hurry", !ready && s <= (tut ? 5 : 30));
     if (left <= 0) { clearInterval(tickId); tickId = null; tut ? finishTut(ctxRef) : finishRound(ctxRef); }
   }, 250);
 }
@@ -363,7 +371,7 @@ function ensureTick() {
 // ---------- 練習（20秒）→ こんな問いでも全然いい（11/13 先生） ----------
 function startTut(c) {
   c.set("tutPhase", "run");
-  c.set("tutEnd", Date.now() + TUT_SEC * 1000);
+  c.set("tutEnd", Date.now() + READY_MS + TUT_SEC * 1000);
   c.rerender(); window.scrollTo(0, 0); // スタートのボタンの位置のままだと、お題が上に隠れる
   setTimeout(() => c.app.querySelector("[data-qadd-input]")?.focus(), 50);
 }
@@ -382,8 +390,7 @@ function tutStep(c) {
     setTimeout(fitTopH, 0);
     return `
       <div class="qft-run" data-tut>
-        ${runSticky(c, { tut: true, n: qs.length, ph: "お題について、思いついた問いを入れて Enter" })}
-        ${odai}
+        ${runSticky(c, { tut: true, n: qs.length, ph: "お題について、思いついた問いを入れて Enter", odai: TUT_ODAI })}
         <p class="qft-cap">出した問い（新しい順）</p><div data-qlist>${listHtml(qs, esc, { rev: true, del: false })}</div>
       </div>`;
   }
@@ -393,17 +400,18 @@ function tutStep(c) {
       ${odai}
       <p class="qft-cap">練習で出した問い</p><div data-qlist>${listHtml(qs, esc, { del: false })}</div>
     </div>`;
-  // 11/13 先生：いきなり練習だと何のためか分からない → 先に「このあとの本番」を見せる
+  // 12/6 先生：なぜたくさん出すのか → 1学期のQFT → 練習、の順に。情報は本当に要ることだけ。
+  // 順位・自動で進む・数に入らない などの種明かしは書かない（出てみて分かればよい）
   return `
     <div data-tut>
       <div class="share honban">
-        <b>このあと本番：問いのタイムアタック（${QFT_MIN}分）</b>
-        <p>あなたの<b>説</b>や<b>論文で分かったこと</b>から<b>お題を1つ</b>選んで、${QFT_MIN}分間で<b>問いをできるだけたくさん</b>出します。学年で何位か出ます。</p>
+        <b>今日は、冬休みに確かめる「自分の問い」を1つ見つけます</b>
+        <p>いい問いは、<b>たくさんの問いの中から</b>見つかります。思いつくまま出していくと、自分でも気づいていなかった「知りたいこと」が出てきます。</p>
       </div>
-      <p class="tut-lead">その前に、<b>練習</b>。<b>${TUT_SEC}秒</b>で、このお題について問いを出してみよう。<b>1つでもOK</b>。</p>
-      ${odai}
+      <p class="tut-lead">そのために使うのが、<b>1学期にやった QFT（問いづくり）</b>。この4つのルールで、問いをどんどん出します。</p>
       ${RULES_BOX}
-      <p class="hint">練習の問いは、本番の数や順位には入りません。${TUT_SEC}秒たつと、自動で次の画面に進みます。</p>
+      <p class="tut-lead">まずは<b>${TUT_SEC}秒</b>、このお題で練習。<b>1つでもOK</b>。</p>
+      ${odai}
       <div class="qstart"><button type="button" class="btn primary big" data-tut-start>練習スタート（${TUT_SEC}秒）</button></div>
     </div>`;
 }
@@ -414,11 +422,11 @@ function tutExamples(c) {
     <div class="odai"><span>お題</span><b>${esc(TUT_ODAI)}</b></div>
     <div class="qft-cols">
       <div><p class="qft-cap">たとえば</p><ul class="qlist ex">${TUT_EX.map(t => `<li><span>${esc(t)}</span></li>`).join("")}</ul></div>
-      <div class="tut-mine"><p class="qft-cap">あなたが練習で出した問い</p>${mine.length ? listHtml(mine, esc, { del: false }) : `<p class="hint">出せなくてもだいじょうぶ。本番は${QFT_MIN}分あります。</p>`}</div>
+      <div class="tut-mine"><p class="qft-cap">あなたが練習で出した問い</p>${mine.length ? listHtml(mine, esc, { del: false }) : `<p class="hint">出せなくてもだいじょうぶ。</p>`}</div>
     </div>
     <p>短くても、ふざけているように見えても、答えが分かりそうでも、<b>問いは問い</b>。</p>
     <p class="qft-cap">もちろん、こんな問いもOK（問いには種類があります）</p><ul class="qlist ex kinds">${TUT_EX2.map(([k, t]) => `<li><em class="ktag" style="${kc(k)}">${esc(k)}</em><span>${esc(t)}</span></li>`).join("")}</ul>
-    <div class="share honban"><b>次は本番（${QFT_MIN}分）</b><p>次は、あなたの<b>説</b>や<b>論文で分かったこと</b>から、<b>お題を1つ</b>選びます。この調子で、どんどん出そう。</p></div>`;
+    <div class="share honban"><b>次は本番。お題は、あなたの説です。</b><p>この調子で、どんどん出そう。</p></div>`;
 }
 
 // Enter で追加（日本語の変換中の Enter は無視）
@@ -461,7 +469,7 @@ function odaiPick(c) {
   const cur = String(c.d.odai || "").trim();
   let lastFrom = "";
   return `
-    <p class="step-lead"><b>① お題</b>　<b>おすすめの説</b>が入っています。論文の文にしたい人は、押して変えよう。</p>
+    <p class="step-lead">お題には、<b>あなたの説</b>が入っています。論文の文にしたい人は、下から押して変えよう。</p>
     <div class="odai big-odai"><span>お題</span><b data-odai-preview>${esc(cur || "（下から押して選ぼう）")}</b></div>
     <div class="ocards">${cards.map((x, j) => {
       const head = x.from !== lastFrom ? `<p class="ocards-h">${esc(x.from)}${x.rec ? `<em class="rec">おすすめ</em>` : ""}</p>` : "";
@@ -664,8 +672,7 @@ const L04Main = {
         setTimeout(fitTopH, 0);
         return `
           <div class="qft-run">
-            ${runSticky(c, { tut: false, n: ownN(qs), ph: "お題について、思いついた問いを入れて Enter" })}
-            <div class="odai"><span>お題</span><b>${esc(d.odai || "説と、論文で分かったこと（下のメモ）")}</b></div>
+            ${runSticky(c, { tut: false, n: ownN(qs), ph: "お題について、思いついた問いを入れて Enter", odai: d.odai || "説と、論文で分かったこと（下のメモ）" })}
             <p class="qft-cap">出した問い（新しい順）</p><div data-qlist>${listHtml(qs, esc, { rev: true })}</div>
             <details class="memo-fold" ${d.odai ? "" : "open"}><summary>説と、論文のメモを見る</summary>${focusBox(c, true)}</details>
           </div>`;
@@ -680,20 +687,15 @@ const L04Main = {
             ${r !== 0 && v.sub ? `<p>${v.sub}</p>` : ""}
             ${r < 0 ? `<p class="hint">順位を出せませんでした（通信）。問いはちゃんと残っています。</p>` : ""}
             <button type="button" class="btn" data-qft-retry>もう一度チャレンジ（${QFT_MIN}分）</button>
-            <p class="hint">もう一度チャレンジすると、今の問いに足していきます。</p>
           </div>
           <div data-qlist>${listHtml(qs, esc)}</div>`;
       }
       return `
-            <p class="okay-big">いよいよ本番</p>
-        <p>練習と同じように、<b>${QFT_MIN}分間で問いをできるだけたくさん</b>出そう。学年で何位か出ます。</p>
+        <p class="okay-big">いよいよ本番</p>
+        <p><b>${QFT_MIN}分間で、問いをできるだけたくさん</b>出そう。</p>
         ${odaiPick(c)}
-        <p class="step-lead"><b>② ルールを確かめて、スタート</b></p>
-        ${rules}
-        ${qs.some(q => q.s) ? `<p class="hint">${quest(3)}で選んだ「確かめてみたいこと」は、はじめから下に入っています（<em class="tagq3">${quest(3)}</em>。数には入りません）。</p>` : ""}
         <div class="qstart"><button type="button" class="btn primary big" data-qft-start ${odaiReady(c) ? "" : "disabled"}>スタート（${QFT_MIN}分）</button>
-          <p class="hint" data-odai-need ${odaiReady(c) ? "hidden" : ""}>お題を選ぶと、スタートできます。</p></div>
-        ${qs.length ? `<div data-qlist>${listHtml(qs, esc)}</div>` : ""}`;
+          <p class="hint" data-odai-need ${odaiReady(c) ? "hidden" : ""}>お題を選ぶと、スタートできます。</p></div>`;
     }
 
     if (i === 1) return `
@@ -746,9 +748,9 @@ const L04Main = {
 
     if (i === 5) return `
       <div class="recap"><div class="tc-row big"><span>選んだ問い</span><b>${esc(d.toi || "—")}</b></div><div class="tc-row"><span>予想</span><b>${esc(d.yosou || "—")}</b></div></div>
-      <p>選んだ問いを<b>AIに見てもらおう</b>（なくてもOK）。AIは問いを書き直さず、評価と、考え方の方向を5つくれます。</p>
+      <p>選んだ問いを、<b>AIに見てもらおう</b>（なくてもOK）。</p>
       ${promptBox(promptEval(c), { first: true })}
-      <div class="share"><b>AIと話してみよう</b><p>返事を見て「どういうこと？」「この方向だとどんな問いになる？」と、<b>同じチャットで質問してOK</b>。決めるのは自分。全部に従わなくてOK。</p></div>
+      <div class="share"><b>AIと話してみよう</b><p>返事を見て、気になったことは<b>同じチャットで質問してOK</b>。決めるのは自分です。</p></div>
       ${field("toi", "問いを直したくなったら（そのままでもOK）", { type: "line", qmark: true })}
       ${field("yosou", "予想", { rows: 2 })}`;
 
