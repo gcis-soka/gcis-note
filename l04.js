@@ -413,7 +413,7 @@ function tutStep(c) {
       ${demoHtml()}
       <div class="share tut-how">
         <b>やってみよう</b>
-        <p>ボタンを押すと、<b>お題が1つ</b>出ます。そのお題について、<b>${TUT_SEC}秒</b>で問いをできるだけたくさん出そう。<b>1つでもOK</b>。</p>
+        <p>ボタンを押すと、<b>お題が1つ</b>出ます。そのお題について、<b>${TUT_SEC}秒</b>で問いをできるだけたくさん出そう。<b>単純なものでも大丈夫。とにかく数が大事！</b></p>
       </div>
       <div class="qstart"><button type="button" class="btn primary big" data-tut-start>お題を出す（${TUT_SEC}秒）</button></div>
     </div>`;
