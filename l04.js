@@ -400,7 +400,8 @@ function tutStep(c) {
       ${odai}
       <p class="qft-cap">練習で出した問い</p><div data-qlist>${listHtml(qs, esc, { del: false })}</div>
     </div>`;
-  // 12/6 先生：なぜたくさん出すのか → 1学期のQFT → 練習、の順に。情報は本当に要ることだけ。
+  setTimeout(() => playDemo(c.app), 0);
+  // 12/6 先生：ゴールと流れ → QFTの見本（早送り）→「押すとお題が出て、20秒」→ 押すとお題が出て3・2・1。情報は本当に要ることだけ。
   // 順位・自動で進む・数に入らない などの種明かしは書かない（出てみて分かればよい）
   return `
     <div data-tut>
@@ -409,13 +410,40 @@ function tutStep(c) {
         <ol class="day-flow"><li>たくさん出す</li><li>分けて、育てる</li><li>1つ選ぶ</li></ol>
         <p>はじめから「いい問い」を1つ考えようとすると、手が止まります。まずは思いつくまま、<b>たくさん出す</b>。その中に、自分が本当に知りたいことが混ざっています。</p>
       </div>
-      <p class="tut-lead">そのために使うのが、<b>1学期にやった QFT（問いづくり）</b>。この4つのルールで、問いをどんどん出します。</p>
-      ${RULES_BOX}
-      <p class="tut-lead">まずは<b>${TUT_SEC}秒</b>、このお題で練習。<b>1つでもOK</b>。</p>
-      ${odai}
-      <div class="qstart"><button type="button" class="btn primary big" data-tut-start>練習スタート（${TUT_SEC}秒）</button></div>
+      <p class="tut-lead"><b>QFT（1学期にやった問いづくり）</b>は、こんなふうにやります。</p>
+      ${demoHtml()}
+      <div class="share tut-how">
+        <b>やってみよう</b>
+        <p>ボタンを押すと、<b>お題が1つ</b>出ます。そのお題について、<b>${TUT_SEC}秒</b>で問いをできるだけたくさん出そう。<b>1つでもOK</b>。</p>
+      </div>
+      <div class="qstart"><button type="button" class="btn primary big" data-tut-start>お題を出す（${TUT_SEC}秒）</button></div>
     </div>`;
 }
+// ---------- QFTの見本（早送り）（12/6 先生）：ルールの文章を読ませるより、問いが次々に出る様子を見せる ----------
+// 短い・ふざけた・答えが分かりそうな問いも混ぜ、「評価しない・思いついたまま・？で終わる」を動きで伝える
+const DEMO_ODAI = "雨の日は、眠くなる";
+const DEMO_QS = ["なぜ眠くなる？", "晴れの日は？", "気圧のせい？", "犬や猫も眠くなる？", "雨の音がいいの？", "眠くならない人もいる？", "授業中だけ？", "雪の日は？"];
+let demoToken = 0;
+const demoHtml = () => `
+  <div class="qft-demo" data-demo>
+    <div class="demo-head"><span>見本（早送り）</span><b class="timer" data-demo-timer>0:${String(TUT_SEC).padStart(2, "0")}</b><button type="button" class="link small" data-demo-replay>もう一度見る</button></div>
+    <div class="odai"><span>お題</span><b>${DEMO_ODAI}</b></div>
+    <ol class="qlist demo-list" data-demo-list></ol>
+  </div>`;
+function playDemo(app) {
+  const list = app.querySelector("[data-demo-list]"), tm = app.querySelector("[data-demo-timer]");
+  if (!list) return;
+  const my = ++demoToken;
+  list.innerHTML = "";
+  const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  if (reduce) { list.innerHTML = DEMO_QS.map(q => `<li><span>${q}</span></li>`).join(""); if (tm) tm.textContent = "0:00"; return; }
+  DEMO_QS.forEach((q, j) => setTimeout(() => {
+    if (my !== demoToken || !list.isConnected) return;
+    list.insertAdjacentHTML("beforeend", `<li class="pop"><span>${q}</span></li>`);
+    if (tm) tm.textContent = `0:${String(Math.max(0, TUT_SEC - Math.round((j + 1) * TUT_SEC / DEMO_QS.length))).padStart(2, "0")}`;
+  }, 700 + j * 900));
+}
+
 function tutExamples(c) {
   const esc = c.esc, mine = tutOf(c);
   return `
@@ -614,6 +642,7 @@ export const L04 = {
   },
   onClick(t, c) {
     if (t.closest("[data-tut-start]")) { startTut(c); return true; }
+    if (t.closest("[data-demo-replay]")) { playDemo(c.app); return true; }
     const st = t.closest("[data-star]");
     if (st) { toggleStar(c, Number(st.dataset.star)); return true; }
     const gd = t.closest("[data-gdel]");
