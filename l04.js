@@ -267,8 +267,8 @@ function promptSort(c) {
     // 12/7：コメントが同じ形の繰り返し・種類の説明の言い直しになったので、「手がかりの言葉 → 何を知りたい問いか → 種類」にする
     "それぞれの問いについて、表にせず、次の形で書いてください。\n" +
     "1. （私の問いを、番号つきでそのまま写す。書き直したり、短くしたりしない）\n" +
-    "コメント：（40字くらいまで）\n" +
-    "コメントの書き方：\n" +
+    "→（コメント。40字くらいまで）\n" +
+    "コメントは、問いの次の行に「→」で始めて書く（「コメント：」とは書かない）。書き方：\n" +
     "・問いの中で手がかりになる言葉を『』で1つ引用する（問いにある言葉だけ）\n" +
     "・その問いで何を知りたいのかを、自分の言葉で書く。種類の説明を言い直すだけにしない\n" +
     "・種類はコメントの最後に書く\n" +
@@ -617,9 +617,8 @@ function growStep(c) {
   const esc = c.esc, d = c.d, qs = qsOf(c), grown = grownOf(c), n = qs.filter(q => q.st).length;
   const groups = TYPE_ORDER.map(k => ({ k, items: qs.map((q, idx) => ({ ...q, idx })).filter(q => (q.k || UNKNOWN) === k) })).filter(g => g.items.length);
   return `
-    ${d.odai ? `<div class="odai small"><span>お題</span><b>${esc(d.odai)}</b></div>` : ""}
-    <p>3分で出した問いは、短くて粗いのがふつう。ここで<b>問いを育てよう</b>。まだ、しぼらなくてOK。</p>
-    <p class="step-lead"><b>① 気になる問いに★をつけよう</b>（${STAR_MAX}つまで・押すと★）<span class="hint" data-star-n>　いま ${n} つ</span></p>
+    <p>出した問いを、もっと<b>「知りたい！」と思える問い</b>に育てよう。</p>
+    <p class="step-lead"><b>① 気になる問いに★をつけよう</b>（${STAR_MAX}つまで）</p>
     <div class="qgroups">${groups.map(g => {
       const t = QTYPES.find(x => x.k === g.k);
       return `<div class="qg" style="${kc(g.k)}"><div class="qg-h">${t ? `${QTYPES.indexOf(t) + 1} ${t.k}を問う` : g.k}<span>${g.items.length}</span></div>
@@ -631,8 +630,8 @@ function growStep(c) {
     ${n ? `<div class="star-box"><small>★の問い</small>${qs.filter(q => q.st).map(q => `<p>★ ${esc(q.t)}</p>`).join("")}</div>` : ""}
     <div data-grow-add>${addBox("育てた問いを足す", "技を使って育てた問いを入れて Enter")}</div>
     <p class="qft-cap">育てた問い</p>
-    ${grown.length ? `<ol class="qlist grown">${grown.map((g, j) => `<li><span>${esc(g.t)}</span><em class="taggrow">育てた</em><button type="button" class="qdel" data-gdel="${j}" aria-label="消す">×</button></li>`).join("")}</ol>` : `<p class="hint">まだありません。1つ足すと次へ進めます。</p>`}
-    <p class="hint">目安：<b>答えを知りたくて、ワクワクする問い</b>になった？</p>`;
+    ${grown.length ? `<ol class="qlist grown">${grown.map((g, j) => `<li><span>${esc(g.t)}</span><em class="taggrow">育てた</em><button type="button" class="qdel" data-gdel="${j}" aria-label="消す">×</button></li>`).join("")}</ol>` : `<p class="hint">まだありません。</p>`}
+    <p class="hint">答えを知りたくて、ワクワクする問いになった？</p>`;
 }
 function toggleStar(c, idx) {
   const qs = qsOf(c).map(q => ({ ...q })), q = qs[idx];
@@ -720,7 +719,7 @@ export const L04 = {
     return true;
   },
   need(i, c) {
-    if (i === 5) return ["育てた問いを1つ"];
+    if (i === 5) return ["育てた問い"];
     if (i === 6) return [!c.v("toi") && "選んだ問い", !c.v("yosou") && "予想"].filter(Boolean);
     return [];
   },
@@ -832,7 +831,6 @@ const L04Main = {
     if (i === 3) {
       const groups = TYPE_ORDER.map(k => ({ k, items: qs.map((q, idx) => ({ ...q, idx })).filter(q => (q.k || UNKNOWN) === k) })).filter(g => g.items.length);
       return `
-        ${d.odai ? `<div class="odai small"><span>お題</span><b>${esc(d.odai)}</b></div>` : ""}
         <p><b>いちばん答えを知りたい問いを1つ</b>選ぼう（押すと下に入ります）。育てた問いでも、もとの問いでもOK。</p>
         ${grownOf(c).length ? `<div class="qg grown-g"><div class="qg-h">育てた問い<span>${grownOf(c).length}</span></div>
           ${grownOf(c).map((g, j) => `<button type="button" class="qpick ${d.toi && tail(d.toi) === tail(g.t) ? "on" : ""}" data-gpick="${j}">${esc(g.t)}</button>`).join("")}</div>` : ""}
@@ -841,9 +839,8 @@ const L04Main = {
           return `<div class="qg" style="${kc(g.k)}"><div class="qg-h">${t ? `${QTYPES.indexOf(t) + 1} ${t.k}を問う` : g.k}<span>${g.items.length}</span></div>
             ${g.items.map(q => `<button type="button" class="qpick ${d.toi && tail(d.toi) === tail(q.t) ? "on" : ""}" data-qpick="${q.idx}">${esc(q.t)}</button>`).join("")}</div>`;
         }).join("")}</div>
-        ${field("toi", "選んだ問い（言葉を直してOK）", { type: "line", qmark: true, hint: "冬休みに、自分で少しでも確かめられそう？ 大きくてもOK。しぼるのは第5回の計画で" })}
-        ${field("yosou", "予想：【誰が・何が】は【どうなる】と思う？", { rows: 2, hint: "書き出しを押すと入ります", chips: YOSOU_CHIPS, placeholder: "例：高校生も、カフェくらいの音があると、無音のときより計算問題を速く解けると思う。" })}
-        ${field("toiWhy", "この問いを選んだわけ（なくてもOK）", { rows: 2 })}`;
+        ${field("toi", "選んだ問い（言葉を直してOK）", { type: "line", qmark: true, hint: "冬休みに、自分で少しでも確かめられそう？" })}
+        ${field("yosou", "予想：【誰が・何が】は【どうなる】と思う？", { rows: 2, chips: YOSOU_CHIPS, placeholder: "例：高校生も、カフェくらいの音があると、無音のときより計算問題を速く解けると思う。" })}`;
     }
 
     if (i === 4) {
@@ -874,13 +871,12 @@ const L04Main = {
     const picked = qs.find(q => tail(q.t) === tail(d.toi));
     return `
       <div class="themecard">
-        <div class="tc-row"><span>お題</span><b>${esc(d.odai || "—")}</b></div>
         <div class="tc-row"><span>出した問い</span><b>${qs.length}個</b></div>
         <div class="tc-row"><span>育てた問い</span><b>${grownOf(c).length ? grownOf(c).map(g => esc(g.t)).join("<br>") : "—"}</b></div>
         <div class="tc-row big"><span>選んだ問い${picked?.k && picked.k !== UNKNOWN ? `（${esc(picked.k)}）` : ""}</span><b>${esc(d.toi || "—")}</b></div>
         <div class="tc-row"><span>予想</span><b>${esc(d.yosou || "—")}</b></div>
       </div>
-      <div class="share"><b>次は ${quest(4)}：序の口（できたら・12/14まで）</b><p>提出すると、ホームに「${quest(4)}」が出ます。選んだ問いについて、<b>簡単に聞いてみる・身近で1つ見てみる</b>など、小さくやってみよう。やったら、その日のうちに${quest(4)}に書こう。できなくても大丈夫。第5回で、冬休みに確かめる計画を立てます。</p></div>
+      <div class="share"><b>次は ${quest(4)}：序の口（できたら・12/14まで）</b><p>選んだ問いについて、<b>簡単に聞いてみる・身近で1つ見てみる</b>など、小さくやってみよう。やったら、その日のうちに${quest(4)}に書こう。</p></div>
       ${c.submitted ? `<p class="okmsg">提出済み ✓　あとから直しても自動で保存されます。</p>` : ""}`;
   },
 
