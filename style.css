@@ -508,3 +508,10 @@ body.pip { margin: 0; font-size: 15px; background: var(--card); }
 .timer.ready { color: var(--accent); font-size: 36px; }
 .qft-sticky .timer { font-size: 36px; }
 @media (max-width: 560px) { .qft-sticky .qft-bar { grid-template-columns: auto auto; } .qft-sticky .qft-bar .qadd { grid-column: 1 / -1; grid-row: 2; } }
+/* 12/6 今日の流れ（画面2）・20秒でいくつ（画面3） */
+.day-flow { display: flex; flex-wrap: wrap; gap: 6px 22px; list-style: none; padding: 0; margin: 8px 0; counter-reset: f; }
+.day-flow li { counter-increment: f; font-weight: 700; }
+.day-flow li::before { content: counter(f); display: inline-flex; align-items: center; justify-content: center; width: 1.5em; height: 1.5em; margin-right: 6px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 13px; }
+.day-flow li:not(:last-child)::after { content: "→"; margin-left: 16px; color: var(--sub); font-weight: 400; }
+.tut-count { text-align: center; margin: 0 0 4px; }
+.tut-count b { font-size: 24px; color: var(--accent); }
