@@ -409,7 +409,7 @@ function tutStep(c) {
         <ol class="day-flow"><li>たくさん出す</li><li>分けて、育てる</li><li>1つ選ぶ</li></ol>
         <p>はじめから「いい問い」を1つ考えようとすると、手が止まります。まずは思いつくまま、<b>たくさん出す</b>。その中に、自分が本当に知りたいことが混ざっています。</p>
       </div>
-      <p class="tut-lead"><b>QFT（1学期にやった問いづくり）</b>は、こんなふうにやります。</p>
+      <p class="tut-lead"><b>QFT（1学期にやった問いづくり）</b>を思い出そう。</p>
       ${demoHtml()}
       <div class="share tut-how">
         <b>やってみよう</b>
@@ -423,16 +423,13 @@ function tutStep(c) {
 // ルールの文章のかわりに、問いの例と「こうしない→こうする」を2つ（いちばん破られやすい②答えない・④？で終わる）
 const DEMO_ODAI = "雨の日は、眠くなる";
 const DEMO_QS = ["なぜ眠くなる？", "晴れの日は？", "気圧のせい？", "犬や猫も眠くなる？", "雨の音がいいの？", "眠くならない人もいる？", "授業中だけ？", "雪の日は？"];
+// 12/6 先生：読み飛ばされないよう、緑の枠で「例えば…」→ お題 → 一言 → 番号つきの問い（✕→○ は置かない）
 const demoHtml = () => `
   <div class="qft-demo">
-    <p class="demo-label">見本</p>
+    <p class="demo-label">例えば…</p>
     <p class="demo-odai">お題：<b>${DEMO_ODAI}</b></p>
-    <ul class="demo-qs">${DEMO_QS.map(q => `<li>${q}</li>`).join("")}</ul>
-    <div class="demo-rules">
-      <p><span class="ng">✕ それは気圧のせいだよ</span>→<span class="ok">○ 気圧のせい？</span><small>答えずに、問いにする</small></p>
-      <p><span class="ng">✕ 雨の日は眠い気がする</span>→<span class="ok">○ 雨の日はみんな眠い？</span><small>思ったことは「？」で終わる形に</small></p>
-    </div>
-    <p class="demo-foot">短くても、ふつうすぎても、思いついたまま次々に。</p>
+    <p class="demo-lead">このお題に沿って、思いつく疑問をどんどん作っていこう。</p>
+    <ol class="demo-qs">${DEMO_QS.map(q => `<li>${q}</li>`).join("")}</ol>
   </div>`;
 
 function tutExamples(c) {
