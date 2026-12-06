@@ -615,3 +615,34 @@ body.pip { margin: 0; font-size: 15px; background: var(--card); }
   .ring { height: 360px; } .ring::before { width: 260px; height: 260px; margin: -130px 0 0 -130px; }
   .sort-card.puck { width: 140px; height: 140px; margin: -70px 0 0 -70px; padding: 16px; } .puck-q { font-size: 11px !important; }
 }
+/* Quest 4（12/7 作り直し）：やること・聞いたら書こう・気になったこと */
+.q4-toi { background: var(--bg); border-radius: 14px; padding: 12px 16px; margin: 4px 0 22px; }
+.q4-cap { display: block; font-size: 13px; color: var(--sub); }
+.q4-q { font-size: 19px; font-weight: 700; line-height: 1.6; margin: 2px 0 8px; }
+.q4-mine { font-size: 15px; color: var(--sub); border-top: 1px dashed var(--line); padding-top: 8px; }
+.q4-lock { display: inline-block; font-size: 12px; font-weight: 700; color: #8a5a00; background: #fdf1d6; border-radius: 99px; padding: 1px 10px; margin-right: 8px; }
+.card h3.q4-h { font-size: 18px; margin: 26px 0 10px; padding-left: 10px; border-left: 5px solid var(--accent); line-height: 1.4; }
+.q4-h small { display: block; font-size: 14px; font-weight: 500; color: var(--sub); margin-top: 2px; }
+.q4-flow { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.q4-flow li { background: var(--accent-soft); border-radius: 14px; padding: 12px 12px 10px; display: grid; gap: 2px; align-content: start; position: relative; }
+.q4-flow li:not(:last-child)::after { content: "→"; position: absolute; right: -11px; top: 50%; transform: translateY(-50%); color: var(--accent); font-weight: 700; z-index: 1; }
+.q4-flow b { font-size: 16px; line-height: 1.45; }
+.q4-flow small { font-size: 13px; color: var(--sub); }
+.q4-n { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 13px; font-weight: 700; margin-right: 6px; vertical-align: 2px; }
+.q4-flow .q4-n { margin-bottom: 4px; }
+.q4-say { margin: 12px 0 0; padding: 10px 14px; border: 2px dashed var(--line); border-radius: 14px; font-size: 15px; }
+.q4-say small { display: block; color: var(--sub); font-size: 13px; margin-top: 2px; }
+.ask2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 8px 0; }
+.askcard { border: 2px solid var(--line); border-radius: 14px; padding: 0; overflow: hidden; }
+.askcard > .field, .askcard > .ask-head + .field { margin: 12px 14px; }
+.ask-head { padding: 10px 14px 2px; }
+.askcard.t { border-color: #b9d8cc; } .askcard.t .ask-head { background: var(--accent-soft); }
+.askcard.f { border-color: #efd7a8; } .askcard.f .ask-head { background: #fdf3df; }
+.ask-tag { display: inline-block; font-weight: 700; font-size: 15px; color: #fff; background: var(--accent); border-radius: 99px; padding: 2px 12px; }
+.askcard.f .ask-tag { background: #b7791f; }
+.ask-head .field { margin: 6px 0 10px; }
+.ask-head .label { font-size: 14px; color: var(--sub); font-weight: 500; }
+.askcard .label { font-size: 15px; }
+.askcard textarea::placeholder { color: #b3b0a8; }
+@media (max-width: 640px) { .ask2, .q4-flow { grid-template-columns: 1fr; } .q4-flow li::after { display: none; } }
+.label:empty { display: none; } /* 見出しを上に出した欄（Quest 4 の気になったこと） */
