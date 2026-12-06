@@ -456,7 +456,7 @@ body.pip { margin: 0; font-size: 15px; background: var(--card); }
 .memo-fold { margin-top: 14px; font-size: 14px; }
 .memo-fold summary { cursor: pointer; color: var(--sub); }
 /* 例の問いと種類（11/14）：種類は7種類の画面と同じ色の札。札の幅をそろえて問いの頭をそろえる */
-.qlist.kinds li { display: grid; grid-template-columns: 7.5em 1fr; align-items: center; gap: 14px; padding: 8px 0; }
+.qlist.kinds li { display: grid; grid-template-columns: 1fr 7.5em; align-items: center; gap: 14px; padding: 8px 0; }
 .qlist.kinds .ktag { min-width: 0; width: 100%; box-sizing: border-box; font-size: 13px; padding: 3px 0; }
 .qlist.kinds span { font-size: 16px; }
 /* お題を書く（11/14）：思い出す → 見つける → 書く → 確かめる → 決める */
@@ -531,3 +531,6 @@ body.pip { margin: 0; font-size: 15px; background: var(--card); }
 .demo-point .ng { color: var(--sub); text-decoration: line-through; }
 .demo-point .ok { font-weight: 700; color: var(--accent); }
 .demo-point small { color: var(--sub); }
+/* 12/6 問いの種類：例文（ワードを太字）→ 種類の札 */
+.kinds-hint { margin: 2px 0 4px; font-size: 14px; }
+.qlist.kinds .kw { font-weight: 700; }

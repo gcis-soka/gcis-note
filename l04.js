@@ -20,8 +20,10 @@ const MIN_Q = 3;     // 次へ進むのに要る問いの数
 // 練習の問いは tutQs に入れ、本番のリスト・順位には入れない。20秒たつと自動で次の画面へ
 const TUT_SEC = 20;
 const TUT_ODAI = "カレーは2日目のほうがおいしい";
-// まじめな問いの例。種類の名前もつける（11/14 先生）
-const TUT_EX2 = [["定義", "「おいしい」ってどういうこと？"], ["原因", "なぜ2日目のほうがおいしいの？"], ["信ぴょう性", "本当に2日目のほうがおいしい？"], ["比較", "シチューでも同じ？"], ["先行研究", "これを調べた人はいる？"], ["影響", "一晩置くと何が起こる？"], ["方法・関連性", "温度と味は関係ある？"]];
+// まじめな問いの例。種類の名前と、その種類の問いを作りやすいワード（例文の中で太字）（11/14・12/6 先生）
+// 12/6：例文 → 種類 → ワードの順に読めるよう、別の列は作らず例文の中のワードを目立たせる。全部の種類を出さなくてよい
+const TUT_EX2 = [["定義", "「おいしい」", "ってどういうこと？", ""], ["原因", "", "なぜ", "2日目のほうがおいしいの？"], ["信ぴょう性", "", "本当に", "2日目のほうがおいしい？"],
+  ["比較", "シチュー", "でも同じ？", ""], ["先行研究", "これ", "を調べた人はいる？", ""], ["影響", "一晩置く", "と何が起こる？", ""], ["方法・関連性", "温度と味", "は関係ある？", ""]];
 const TUT_EX = ["カレーって何？", "1日目に全部食べたらどうなる？", "3日目は？", "みんなは何日目派？", "カレーパンも一緒？", "冷凍したらどうなる？"];
 // 結果のことば（学年20位まで・上から4割まで以外は、個数で決める：11/13 先生）
 const GOOD_N = 8, OK_N = 5;
@@ -448,7 +450,9 @@ function tutExamples(c) {
       <div class="tut-mine"><p class="qft-cap">あなたが練習で出した問い</p>${mine.length ? listHtml(mine, esc, { del: false }) : `<p class="hint">出せなくてもだいじょうぶ。</p>`}</div>
     </div>
     <p>短くても、ふざけているように見えても、答えが分かりそうでも、<b>問いは問い</b>。</p>
-    <p class="qft-cap">もちろん、こんな問いもOK（問いには種類があります）</p><ul class="qlist ex kinds">${TUT_EX2.map(([k, t]) => `<li><em class="ktag" style="${kc(k)}">${esc(k)}</em><span>${esc(t)}</span></li>`).join("")}</ul>
+    <p class="qft-cap">もちろん、こんな問いもOK（問いには種類があります）</p>
+    <p class="kinds-hint">困ったら、<b>太字のことば</b>を使ってみよう（全部の種類を出さなくてOK）</p>
+    <ul class="qlist ex kinds">${TUT_EX2.map(([k, a, w, b]) => `<li><span>${esc(a)}<b class="kw" style="color:${QTYPES.find(x => x.k === k)?.c || "inherit"}">${esc(w)}</b>${esc(b)}</span><em class="ktag" style="${kc(k)}">${esc(k)}</em></li>`).join("")}</ul>
     <div class="share honban"><b>次は本番。お題は、論文を読んで「えっ？」と思ったこと。</b><p>この調子で、どんどん出そう。</p></div>`;
 }
 
@@ -710,7 +714,7 @@ const L04Main = {
       }
       return `
         <p class="okay-big">いよいよ本番</p>
-        <p>まず、お題を決めよう。決めたら、<b>${QFT_MIN}分間で問いをできるだけたくさん</b>。</p>
+        <p>さっきの「<b>${TUT_ODAI}</b>」にあたる<b>お題</b>を、今度は<b>自分で作ろう</b>。そのお題で、問いのタイムアタックをします。</p>
         ${odaiStep(c)}
         <div class="qstart"><button type="button" class="btn primary big" data-qft-start ${odaiReady(c) ? "" : "disabled"}>スタート（${QFT_MIN}分）</button>
           <p class="hint" data-odai-need ${odaiReady(c) ? "hidden" : ""}>お題を書くと、スタートできます。</p></div>`;
