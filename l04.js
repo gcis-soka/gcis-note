@@ -241,31 +241,60 @@ let sortAt = -1, sortTimer = null, sorting = false;
 // 3×3 の並び（まん中はカード）。方向は時計の12時から右回りに 1〜7、9時が「わからない」
 const COMPASS = ["定義", "原因", "信ぴょう性", UNKNOWN, null, "比較", "方法・関連性", "影響", "先行研究"];
 // はじいた向き（右から反時計回りに45度ずつ）→ 種類
-const DIR8 = ["比較", "信ぴょう性", "原因", "定義", UNKNOWN, "方法・関連性", "影響", "先行研究"];
+// 12/6 先生：円形に並べる。真上に「わからない」、右上から時計回りに 1 定義 … 7 方法・関連性
+// はじいた向き（右から反時計回りに 0〜7）→ 種類
+const DIR8 = ["原因", "定義", UNKNOWN, "方法・関連性", "影響", "先行研究", "比較", "信ぴょう性"];
+const RING = { [UNKNOWN]: [50, 12], "定義": [77, 24], "原因": [88, 50], "信ぴょう性": [77, 76], "比較": [50, 88], "先行研究": [23, 76], "影響": [12, 50], "方法・関連性": [23, 24] };
+// 7種類の見方（説明・ことば・例）。AIへの依頼文と、画面の下の表で使う
+const KGUIDE = {
+  "定義": ["言葉の意味・中身をはっきりさせる", "〜ってどういうこと？", "「おいしい」ってどういうこと？"],
+  "原因": ["なぜそうなるのか、理由やしくみを探る", "なぜ〜？", "なぜ2日目のほうがおいしいの？"],
+  "信ぴょう性": ["本当にそうなのか、確かめる", "本当に〜？", "本当に2日目のほうがおいしい？"],
+  "比較": ["ほかと比べて、違いや同じところを探る", "〜でも同じ？", "シチューでも同じ？"],
+  "先行研究": ["もう分かっていること・調べた人を探す", "〜を調べた人はいる？", "これを調べた人はいる？"],
+  "影響": ["そうすると何が起きるか・どう変わるか", "〜と何が起こる？", "一晩置くと何が起こる？"],
+  "方法・関連性": ["どうすればよいか、何と何が関係するか", "〜は関係ある？／どうすれば？", "温度と味は関係ある？"]
+};
+// AIに分析を手伝ってもらう（12/6 先生）：返事はアプリに貼らない。右半分で見ながら自分で分ける。自信がないときははっきり言わせる
+function promptSort(c) {
+  const qs = qsOf(c);
+  return "私は高校1年生です。探究の授業で出した問いを、次の7種類に分けたいです。\n" +
+    QTYPES.map((t, j) => `${j + 1}. ${t.k}：${KGUIDE[t.k][0]}（例：${KGUIDE[t.k][2]}）`).join("\n") + "\n" +
+    `私の問い：\n${qs.map((q, j) => `${j + 1}. ${tail(q.t)}`).join("\n")}\n` +
+    "それぞれの問いが7種類のどれに近いかと、そう考えた理由を、「番号｜種類｜理由」の表にしてください。理由は「〜を確かめる問いだから信ぴょう性」のように30字以内で書いてください。" +
+    "2つの種類が入っている問いは、両方を書いてください。むずかしくて自信がないときは、種類の欄に「自信がない」とはっきり書き、理由の欄に迷っている種類を書いてください。" +
+    "問いは書き直さないでください。表のあとには何も書かないでください。";
+}
 const numOf = k => { const j = QTYPES.findIndex(x => x.k === k); return j >= 0 ? `${j + 1} ` : ""; };
 function sortHtml(c) {
   const qs = qsOf(c), esc = c.esc;
   if (!qs.length) return `<p class="hint">問いがありません。前の画面で問いを出そう。</p>`;
   const q = qs[sortAt] || qs[0], left = qs.filter(x => !x.k).length;
   const cnt = k => qs.filter(x => x.k === k).length;
-  const maybe = q.k ? null : guessType(q.t);
   return `
-    <div class="sort-pos"><span>${sortAt + 1} / ${qs.length}</span><span>${left ? `あと ${left} 個` : "全部分けられた！ 次へ進もう"}</span></div>
-    <div class="compass">${COMPASS.map(k => {
-      if (!k) return `<div class="sort-card" data-sortcard><div class="sort-q">${esc(q.t)}</div>${q.k ? `<em class="ktag" style="${kc(q.k)}">${esc(numOf(q.k) + q.k)}</em>` : ""}</div>`;
-      const t = QTYPES.find(x => x.k === k);
-      return `<button type="button" class="kbox ${q.k === k ? "on" : ""} ${maybe === k ? "maybe" : ""} ${t ? "" : "unk"}" style="${kc(k)}" data-qtype="${sortAt}" data-k="${k}">
-        ${maybe === k ? `<em class="maybe-tag">たぶん</em>` : ""}<b>${numOf(k)}${k}</b>${t ? `<span>${KWORD[k] || t.ex}</span>` : ""}<i>${cnt(k) || ""}</i></button>`;
-    }).join("")}</div>
-    <p class="hint sort-how">カードを箱の方へ<b>はじく</b>か、箱を<b>押す</b>と送れます。「たぶん」は問いの言葉から見た目安。2つ入っていたら、気になるほうでOK。</p>
+    <div class="sort-q-band"><small>問い ${sortAt + 1} / ${qs.length}　<span>${left ? `あと ${left} 個` : "全部分けられた！ 次へ進もう"}</span></small>
+      <p class="sort-q">${esc(q.t)}</p>${q.k ? `<em class="ktag" style="${kc(q.k)}">${esc(numOf(q.k) + q.k)}</em>` : ""}</div>
+    <div class="ring">
+      ${Object.entries(RING).map(([k, [x, y]]) => {
+        const t = QTYPES.find(z => z.k === k);
+        return `<button type="button" class="kbox ring-c ${q.k === k ? "on" : ""} ${t ? "" : "unk"}" style="left:${x}%;top:${y}%;${kc(k)}" data-qtype="${sortAt}" data-k="${k}">
+          ${t ? `<em>${QTYPES.indexOf(t) + 1}</em>` : ""}<b>${k === "方法・関連性" ? "方法・<br>関連性" : k === UNKNOWN ? "わから<br>ない" : k}</b>${t ? `<small>${({ "方法・関連性": "関係ある？", "先行研究": "調べた人は？" })[k] || KGUIDE[k][1].replace("〜って", "〜って<br>")}</small>` : ""}${cnt(k) ? `<i>${cnt(k)}</i>` : ""}</button>`;
+      }).join("")}
+      <div class="sort-card puck" data-sortcard aria-label="はじく">？<small>はじく</small></div>
+    </div>
+    <p class="hint sort-how">まん中の丸を、種類の方へ<b>はじく</b>（まわりの丸を押してもOK）。AIと違ってもOK。</p>
     <div class="sort-move">
       <button type="button" class="link" data-sortgo="prev" ${sortAt <= 0 ? "disabled" : ""}>← 前の問い</button>
       <button type="button" class="link" data-sortgo="next" ${sortAt >= qs.length - 1 ? "disabled" : ""}>次の問い →</button>
     </div>
     <ol class="sort-list">${qs.map((x, j) => `
-      <li><button type="button" class="${j === sortAt ? "now" : ""}" data-sortgo="${j}"><em class="ktag ${x.k ? "" : "none"}" style="${kc(x.k)}">${x.k ? esc(numOf(x.k) + x.k) : "まだ"}</em><span>${esc(x.t)}</span></button></li>`).join("")}
+      <li><button type="button" class="${j === sortAt ? "now" : ""}" data-sortgo="${j}"><b class="sort-no">${j + 1}</b><em class="ktag ${x.k ? "" : "none"}" style="${kc(x.k)}">${x.k ? esc(numOf(x.k) + x.k) : "まだ"}</em><span>${esc(x.t)}</span></button></li>`).join("")}
     </ol>`;
 }
+const guideTable = () => `
+  <details class="kguide" open><summary>7種類の見方</summary>
+    <table>${QTYPES.map((t, j) => `<tr><th style="${kc(t.k)}"><i></i>${j + 1} ${t.k}</th><td>${KGUIDE[t.k][0]}</td><td><b style="color:${t.c}">${KGUIDE[t.k][1]}</b><br><small>例：${KGUIDE[t.k][2]}</small></td></tr>`).join("")}</table>
+  </details>`;
 // 種類を決めて、カードを箱へ飛ばし、次のまだの問いへ
 function sendTo(c, k) {
   if (sorting) return;
@@ -779,8 +808,11 @@ const L04Main = {
     if (i === 2) {
       if (sortAt < 0 || sortAt >= qs.length) { const f = qs.findIndex(q => !q.k); sortAt = f >= 0 ? f : 0; }
       return `
-        <p>出した問いを1つずつ、<b>問いの7種類</b>（教科書 p.44）の箱に送ろう。迷ったら「${UNKNOWN}」でOK。</p>
-        <div data-sort>${sortHtml(c)}</div>`;
+        <p class="step-lead"><b>① AIに分析を手伝ってもらおう</b>　あなたの問いが7種類のどれに近いか、理由つきで返ってきます。</p>
+        ${promptBox(promptSort(c), { first: true })}
+        <p class="step-lead"><b>② 自分で分けよう</b>　AIの返事を右に見ながら、1つずつ。迷ったら「${UNKNOWN}」でOK。</p>
+        <div data-sort>${sortHtml(c)}</div>
+        ${guideTable()}`;
     }
 
     if (i === 3) {
@@ -819,7 +851,7 @@ const L04Main = {
     if (i === 5) return `
       <div class="recap"><div class="tc-row big"><span>選んだ問い</span><b>${esc(d.toi || "—")}</b></div><div class="tc-row"><span>予想</span><b>${esc(d.yosou || "—")}</b></div></div>
       <p>選んだ問いを、<b>AIに見てもらおう</b>（なくてもOK）。</p>
-      ${promptBox(promptEval(c), { first: true })}
+      ${promptBox(promptEval(c))}
       <div class="share"><b>AIと話してみよう</b><p>返事を見て、気になったことは<b>同じチャットで質問してOK</b>。決めるのは自分です。</p></div>
       ${field("toi", "問いを直したくなったら（そのままでもOK）", { type: "line", qmark: true })}
       ${field("yosou", "予想", { rows: 2 })}`;
