@@ -9,6 +9,7 @@
 //       ・nani・yotei（序の口：12/14まで）・yotei2（冬休み）・hitsuyou・kuraberu・anzen・geminiLink・hanMemo（班で出たこと）・seeded（Quest 3 の「確かめてみたいこと」を入れたか）
 //       ・tutQs（練習の問い [{t}]）・tutPhase（""/run/done）・tutEnd・odai（お題の記録：「論文のメモ」など。12/6）
 //       ・memoW・memoK（メモが少ない生徒が、本番の前に論文を読んで足した「分かったこと」「気になったこと」。12/6）
+//       ・paperNew（Quest 3 で論文がなかった生徒が、当日見つけて読んだ論文のURL。12/6）
 //       ・grown（育てた問い [{t}]。12/5）・qs の各問いの st（★。12/5）
 //       ※ 12/5 から第4回は9画面。計画（houhou〜anzen）と Gemini の指摘は第5回へ移す（古い記録には残っている）
 // 11/10 先生：焦点は「説＋論文で分かったこと」。Quest 3 で選んだ「確かめてみたいこと」（q1〜q3）は、はじめから問いのリストに入れる（s:1。順位の数には入れない）
@@ -496,7 +497,10 @@ function papersOf(c) {
   return [["p1Url", "p1Doi", "①"], ["p2Url", "p2Doi", "②"], ["p3Url", "p3Doi", "③"]]
     .map(([u, d, no]) => ({ no, url: R3[u] || L3[u] || "", raw: R3[d] || L3[d] || "" })).filter(p => p.url || p.raw);
 }
-const needAdd = c => thinMemo(c) && papersOf(c).length > 0 && !String(c.d.memoW || "").trim();
+// 12/6 先生：論文がない（開けない）こと自体が問題なので、素通りさせない。探して読み、メモ（分かったこと・疑問のどちらか）を書き足せたら進める
+const SEARCH = [["Google Scholar", q => `https://scholar.google.co.jp/scholar?hl=ja&q=${encodeURIComponent(q)}`], ["J-STAGE", q => `https://www.jstage.jst.go.jp/result/global/-char/ja?globalSearchKey=${encodeURIComponent(q)}`], ["CiNii", q => `https://cir.nii.ac.jp/all?q=${encodeURIComponent(q)}`]];
+const added = c => !!(String(c.d.memoW || "").trim() || String(c.d.memoK || "").trim());
+const needAdd = c => thinMemo(c) && !added(c);
 const odaiReady = c => !needAdd(c);
 // お題＝メモ。見出しは1回ずつ、文章のまま
 function odaiContent(c) {
@@ -504,6 +508,7 @@ function odaiContent(c) {
   const ps = [["wakatta", "①"], ["wakatta2", "②"], ["wakatta3", "③"]].filter(([k]) => String(R3[k] || "").trim());
   const parts = ps.map(([k, no]) => [ps.length > 1 ? `論文${no}で分かったこと` : "論文で分かったこと", joinLines(R3[k])]);
   if (String(c.d.memoW || "").trim()) parts.push(["今日、論文を読んで分かったこと", c.d.memoW]);
+  if (String(c.d.memoK || "").trim()) parts.push(["今日、読みながら気になったこと", c.d.memoK]);
   if (thin) {
     if (String(R1.kanji || "").trim()) parts.push([`${quest(1)}：一歩をやって感じたこと`, R1.kanji]);
     if (String(R2.kokoro || "").trim()) parts.push([`${quest(2)}：心に残った所`, R2.kokoro]);
@@ -512,16 +517,21 @@ function odaiContent(c) {
   return `<div class="odai-memo">${parts.map(([h, t]) => `<div><small>${esc(h)}</small><p>${esc(String(t).trim()).replace(/\n+/g, "<br>")}</p></div>`).join("")}</div>`;
 }
 function addMemoBlock(c) {
-  const ps = papersOf(c);
+  const ps = papersOf(c), q = String(c.prev("L03").kensaku || c.prev("R03").kensaku || "").trim();
   return `
     <div class="share add-memo">
       <b>まず、論文を読んでメモを足そう</b>
-      <p>今のメモだけだと、問いの手がかりが少なめです。論文を開いて、<b>要旨と図</b>を中心に読み、分かったことを書き足そう。<b>1行足せば、本番に進めます。</b></p>
+      ${ps.length
+        ? `<p>論文を開いて、<b>要旨と図</b>を中心に読もう。分かったことや疑問など、<b>新しいことが書き足せたら、改めて本番に進もう</b>。</p>
       ${snapFirst("論文")}
-      <div class="searchbtns">${ps.map((p, j) => `<button type="button" class="btn ghost" data-open-paper="${j}">論文${p.no}を右半分に開く ↗</button>`).join("")}</div>
+      <div class="searchbtns">${ps.map((p, j) => `<button type="button" class="btn ghost" data-open-paper="${j}">論文${p.no}を右半分に開く ↗</button>`).join("")}</div>`
+        : `<p><b>読む論文がまだ見つかっていません。</b>第3回と同じように探して、1本読んでみよう。見つからないときは、先生に声をかけよう。分かったことや疑問など、<b>新しいことが書き足せたら、改めて本番に進もう</b>。</p>
+      ${snapFirst("論文")}
+      <div class="searchbtns">${SEARCH.map(([n, u], j) => `<button type="button" class="btn ghost" data-search="${j}">${n}${q ? `で「${c.esc(q)}」を探す` : "を開く"} ↗</button>`).join("")}</div>
+      ${c.field("paperNew", "読んだ論文のURL（見つかったら）", { type: "text", placeholder: "https://…" })}`}
       <div class="qft-cols">
         <div>${c.field("memoW", "分かったこと（1行に1つ）", { rows: 4 })}</div>
-        <div>${c.field("memoK", "読みながら気になったこと（なくてもOK）", { rows: 4 })}</div>
+        <div>${c.field("memoK", "読みながら気になったこと・疑問", { rows: 4 })}</div>
       </div>
     </div>`;
 }
@@ -657,6 +667,8 @@ export const L04 = {
     if (t.closest("[data-tut-start]")) { startTut(c); return true; }
     const op = t.closest("[data-open-paper]");
     if (op) { const p = papersOf(c)[Number(op.dataset.openPaper)]; if (p) openPaper(paperOpenUrl(p)); return true; }
+    const sr = t.closest("[data-search]");
+    if (sr) { const q = String(c.prev("L03").kensaku || c.prev("R03").kensaku || "").trim(); const [, u] = SEARCH[Number(sr.dataset.search)]; openPaper(q ? u(q) : u("").replace(/[?&][^=]*=$/, "")); return true; }
     const st = t.closest("[data-star]");
     if (st) { toggleStar(c, Number(st.dataset.star)); return true; }
     const gd = t.closest("[data-gdel]");
@@ -671,7 +683,7 @@ export const L04 = {
     }
     return onClickMain(t, c);
   },
-  onInput(el, c) { if (el.dataset.key === "memoW") refreshStart(c); },
+  onInput(el, c) { if (el.dataset.key === "memoW" || el.dataset.key === "memoK") refreshStart(c); },
   onReset() { sortAt = -1; }, // 先生用のやり直し（student.js）
   // 本番の8画面のころの記録（0 班／1 問い／2 AIで広げる／3 7種類／4 1つ選ぶ／5 計画／6 指摘／7 提出）を、今の9画面に合わせる。
   // 練習は済んだことにする。1つ選んだあとの人も「育てる」（必須）からやり直す。提出済みは提出のまま
@@ -732,10 +744,10 @@ const L04Main = {
       return `
         <p class="okay-big">いよいよ本番</p>
         <p>さっきの「<b>${TUT_ODAI}</b>」にあたる<b>お題</b>は、今度は<b>あなたが論文を読んで書いたメモ</b>です。メモの中の言葉や文から、どんどん問いにしよう。</p>
-        ${thinMemo(c) && papersOf(c).length ? addMemoBlock(c) : ""}
+        ${thinMemo(c) ? addMemoBlock(c) : ""}
         <div class="odai-box"><p class="odai-box-h">お題：あなたのメモ</p>${odaiContent(c)}</div>
         <div class="qstart"><button type="button" class="btn primary big" data-qft-start ${odaiReady(c) ? "" : "disabled"}>スタート（${QFT_MIN}分）</button>
-          <p class="hint" data-odai-need ${odaiReady(c) ? "hidden" : ""}>分かったことを1行足すと、スタートできます。</p></div>`;
+          <p class="hint" data-odai-need ${odaiReady(c) ? "hidden" : ""}>メモを書き足すと、スタートできます。</p></div>`;
     }
 
     if (i === 1) return `

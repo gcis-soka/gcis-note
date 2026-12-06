@@ -266,7 +266,7 @@ const VIEWS = {
         <div class="recap">${memoItem(q, "wakatta", `${quest(3)}：分かったこと`)}${memoItem(q, "mada", "読みながら気になったこと")}</div>
         ${item(d, "odai", "タイムアタックのお題")}
         <div class="tc-row"><span>出した問い（${qs.length}個・チャレンジ${esc(d.rounds || 0)}回）</span><b>${qs.length ? `<ul class="qs">${qs.map(x => `<li>${esc(x.t)}${x.k ? ` <span class="mchip">${esc(x.k)}</span>` : ""}${x.a ? ` <span class="hint">AI</span>` : ""}${x.s ? ` <span class="hint">${quest(3)}</span>` : ""}</li>`).join("")}</ul>` : "—"}</b></div>
-        ${item(d, "memoW", "当日に論文を読んで足した：分かったこと")}${item(d, "memoK", "当日に足した：気になったこと")}
+        ${item(d, "paperNew", "当日に見つけた論文")}${item(d, "memoW", "当日に論文を読んで足した：分かったこと")}${item(d, "memoK", "当日に足した：気になったこと")}
         <div class="tc-row"><span>育てた問い</span><b>${Array.isArray(d.grown) && d.grown.length ? `<ul class="qs">${d.grown.map(g => `<li>${esc(g.t)}</li>`).join("")}</ul>` : "—"}</b></div>
         ${item(d, "toi", "選んだ問い")}${item(d, "toiWhy", "選んだわけ")}
         ${item(d, "yosou", "予想")}
