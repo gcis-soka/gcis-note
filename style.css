@@ -561,3 +561,9 @@ body.pip { margin: 0; font-size: 15px; background: var(--card); }
 .tut-count .tc-n { margin: 0; font-size: 18px; font-weight: 700; }
 .tut-count .tc-n b { font-size: 40px; color: var(--accent); margin: 0 4px; }
 .tut-count p { margin: 2px 0 0; }
+/* 12/6 先生：札の左をそろえる。いちばん長い例文の幅で列をそろえ、そのすぐ右に札の列 */
+.qlist.kinds { display: grid; grid-template-columns: max-content max-content; column-gap: 14px; }
+.qlist.kinds li { display: contents; }
+.qlist.kinds li > span { padding: 8px 0; border-bottom: 1px dashed var(--line); }
+.qlist.kinds li > .ktag { justify-self: start; align-self: center; padding: 2px 10px; font-size: 12px; line-height: 1.6; }
+@media (max-width: 560px) { .qlist.kinds { grid-template-columns: 1fr max-content; } }
