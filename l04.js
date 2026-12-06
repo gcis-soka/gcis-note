@@ -625,13 +625,30 @@ function growStep(c) {
         ${g.items.map(q => `<button type="button" class="qpick star ${q.st ? "on" : ""}" data-star="${q.idx}"><i>${q.st ? "★" : "☆"}</i>${esc(q.t)}</button>`).join("")}</div>`;
     }).join("")}</div>
     <p class="hint" data-star-max hidden>★は${STAR_MAX}つまで。ほかを外してからつけよう。</p>
-    <p class="step-lead"><b>② ★の問いを育てて、新しい問いを作ろう</b>（技を使って1つ以上）</p>
+    <p class="step-lead"><b>② 育て方の技</b></p>
     <div class="waza">${WAZA.map(w => `<div class="waza-card"><b>${w.k}</b><span>${w.how}</span><small>例：${esc(w.ex)}</small></div>`).join("")}</div>
     ${n ? `<div class="star-box"><small>★の問い</small>${qs.filter(q => q.st).map(q => `<p>★ ${esc(q.t)}</p>`).join("")}</div>` : ""}
+    <p class="step-lead"><b>③ AIと壁打ちしよう</b>　AIは問いを作らず、質問してくれます。答えながら考えよう。</p>
+    ${c.promptBox(promptGrow(c))}
+    <p class="step-lead"><b>④ 育てた問いを書こう</b>（1つ以上）</p>
     <div data-grow-add>${addBox("育てた問いを足す", "技を使って育てた問いを入れて Enter")}</div>
     <p class="qft-cap">育てた問い</p>
     ${grown.length ? `<ol class="qlist grown">${grown.map((g, j) => `<li><span>${esc(g.t)}</span><em class="taggrow">育てた</em><button type="button" class="qdel" data-gdel="${j}" aria-label="消す">×</button></li>`).join("")}</ol>` : `<p class="hint">まだありません。</p>`}
     <p class="hint">答えを知りたくて、ワクワクする問いになった？</p>`;
+}
+// 12/7 先生：一人で育てるのはむずかしい → AIと壁打ちする。AIは問いを代わりに作らず、1回に1つ質問して手伝う（分類と同じチャットの続き）
+function promptGrow(c) {
+  const stars = qsOf(c).filter(q => q.st), L1 = c.prev("L01");
+  return "私は高校1年生です。探究の授業で、論文を読んで書いたメモをもとに問いをたくさん出し、その中から気になる問いに★をつけました。\n" +
+    `★の問い：\n${stars.length ? stars.map(q => `・${tail(q.t)}`).join("\n") : "・（★をつけると、ここに入ります）"}\n` +
+    `（背景：第1回の授業で「${cleanSetsu(L1.setsu) || "（説）"}」という説が気になり、論文を読みました。）\n` +
+    "これから、この問いを育てて、自分がもっと知りたくなる新しい問いを作りたいです。育て方には3つの技があります。\n" +
+    WAZA.map(w => `・${w.k}：${w.how}`).join("\n") + "\n" +
+    "あなたは私の壁打ち相手になってください。\n" +
+    "・新しい問いを、代わりに作らないでください。問いの例も出さないでください。\n" +
+    "・1回に1つだけ、短く質問してください。\n" +
+    "・3往復くらいで、私が自分で新しい問いを書けるように手伝ってください。\n" +
+    "・最初は、★の問いのどこにいちばんワクワクするかを聞いてください。";
 }
 function toggleStar(c, idx) {
   const qs = qsOf(c).map(q => ({ ...q })), q = qs[idx];
