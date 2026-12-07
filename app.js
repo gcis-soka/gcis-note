@@ -5,6 +5,7 @@ import {
 } from "./common.js";
 import { mountStudent } from "./student.js";
 import { mountTeacher } from "./teacher.js";
+import { startUpdateWatch } from "./update.js";
 
 const app = document.getElementById("app");
 const acct = document.getElementById("acct");
@@ -86,6 +87,7 @@ async function start() {
   if (isDevSite) { document.body.classList.add("is-dev"); document.title = "【開発版】" + document.title; }
   if (!isDemo && !configReady) { renderSetupNeeded(); return; }
   if (isDemo) document.body.classList.add("is-demo");
+  else startUpdateWatch(); // 新しい版が出たら切り替える（生徒画面は自動。教員画面は帯で知らせる：update.js）
   try { be = await createBackend(); }
   catch (e) { console.error(e); app.innerHTML = `<section class="card"><p class="error">読み込みに失敗しました。ページを再読み込みしてください。</p></section>`; return; }
 
@@ -101,4 +103,13 @@ async function start() {
     show(role === "teacher" ? (lsGet(MODE_KEY) === "student" ? "student" : "teacher") : "student");
   });
 }
+// 教員画面：新しい版が出たら、上に帯を出す（絞り込みなどを勝手に消さないよう、読み直すのは先生が押したとき）
+window.addEventListener("gcis-update", () => {
+  if (!document.body.classList.contains("teacher") || document.getElementById("update-bar")) return;
+  const bar = document.createElement("div");
+  bar.id = "update-bar"; bar.className = "update-bar";
+  bar.innerHTML = `アプリの新しい版が出ました。<button class="btn small" type="button">読み直す</button>`;
+  bar.querySelector("button").onclick = () => location.reload();
+  document.querySelector("header.top").after(bar);
+});
 start();
