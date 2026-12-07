@@ -12,6 +12,7 @@ import { L03 } from "./l03.js";
 import { R03 } from "./r03.js";
 import { L04 } from "./l04.js";
 import { R04 } from "./r04.js";
+import { checkUpdate, updatePending, reloadInto, takeResume } from "./update.js";
 
 // ステージの順。足すときはここに並べる（teacher.js の VIEWS・firestore.rules の lesson も足す）
 const LESSONS = [L01, R01, L02, R02, L03, R03, L04, R04];
@@ -33,6 +34,7 @@ export function mountStudent({ be, user, app, asTeacher }) {
   let lastFocus = "";               // 最後に入力した欄（書き出しボタンの入れ先）
   let promptOnScreen = false;       // いまの画面にAIの文の箱があるか（チャットのURLが要るかの判定）
   let promptCount = 0;              // いまの画面の何個目の箱か（URLの欄は1個目の箱にだけ出す）
+  let atHome = false;               // ホームを出しているか（クラスと番号の画面では読み直さない）
 
   const note = () => notes[cur.id];
   const isOpen = L => !L.after || !!notes[L.after]?.submitted || asTeacher; // デモの生徒は本物と同じく順に出る
@@ -86,6 +88,16 @@ export function mountStudent({ be, user, app, asTeacher }) {
       dirty = true; // 次の機会にもう一度
       if (alive) setBadge("保存できません。先生に声をかけてね", "ng");
     }
+  }
+
+  // 新しい版が出ていたら読み直す（12/7）。画面の切れ目でだけ呼ぶ。保存できていないとき（入力中・保存の失敗）は読み直さない
+  // 開いていた回は読み直したあとに開き直す（位置は保存済みの step）
+  async function maybeUpdate() {
+    await checkUpdate();
+    if (!updatePending() || dirty || !alive) return false;
+    setBadge("新しい版に切り替えています…");
+    reloadInto(cur?.id || "");
+    return true;
   }
 
   // ---------- 部品 ----------
@@ -186,6 +198,7 @@ export function mountStudent({ be, user, app, asTeacher }) {
 
   // ---------- 画面 ----------
   function renderProfile() {
+    atHome = false;
     const cls = profile?.class ?? "";
     const num = profile?.number ?? "";
     const classOpts = [...CLASSES, TEST_CLASS].map(c =>
@@ -236,7 +249,7 @@ export function mountStudent({ be, user, app, asTeacher }) {
   }
 
   function renderHome() {
-    cur = null;
+    cur = null; atHome = true;
     // 地図：提出済みの回の次、または開いている回の位置を光らせる
     const at = Math.min(MAP.length - 1, Math.max(0, ...LESSONS.map(L =>
       notes[L.id]?.submitted ? L.mapAt + 1 : isOpen(L) ? L.mapAt : 0)));
@@ -279,6 +292,7 @@ export function mountStudent({ be, user, app, asTeacher }) {
   function openLesson(id) {
     const L = LESSONS.find(x => x.id === id);
     if (!L || !isOpen(L)) return;
+    if (updatePending() && !dirty) { reloadInto(L.id); return; } // ホームで版が変わっていたら、新しい版で開く
     cur = L;
     notes[L.id] ||= blank();
     const n = note();
@@ -286,6 +300,7 @@ export function mountStudent({ be, user, app, asTeacher }) {
   }
 
   function renderStep(i) {
+    atHome = false;
     promptOnScreen = false;
     promptCount = 0;
     const n = note(), last = cur.steps.length - 1;
@@ -476,18 +491,22 @@ export function mountStudent({ be, user, app, asTeacher }) {
     if (t.closest("[data-gemini]")) { gemini(t.closest("[data-gemini]")); return; }
     if (t.closest("[data-insert]")) { insertChip(t.closest("[data-insert]")); return; }
     if (cur.onClick?.(t, ctx())) { refreshNext(); return; } // 押したもので「次へ」の可否が変わることがある（Quest 3 の札・登録できた：11/11）
-    if (t.closest("[data-home]")) { await saveNow(); renderHome(); return; }
+    if (t.closest("[data-home]")) { await saveNow(); renderHome(); maybeUpdate(); return; }
     const go = t.closest("[data-go]");
     if (!go) return;
     const to = Number(go.dataset.go), n = note();
     if (to >= cur.steps.length) { // 提出
       if (!n.submitted) { n.submitted = true; await saveNow(true); renderStep(cur.steps.length - 1); }
       else { await saveNow(); renderHome(); }
+      maybeUpdate();
       return;
     }
     renderStep(to);
     await saveNow();
+    maybeUpdate();
   }, { signal: ac.signal });
+  // ホームにいるときに版が変わったら、すぐ読み直す（入力欄がないので消えるものはない）
+  window.addEventListener("gcis-update", () => { if (!cur && atHome) maybeUpdate(); }, { signal: ac.signal });
 
   // ---------- 起動 ----------
   (async () => {
@@ -515,6 +534,8 @@ export function mountStudent({ be, user, app, asTeacher }) {
     if (!alive) return;
     if (!profile) { renderProfile(); return; }
     showWho(); renderHome();
+    const resume = takeResume(); // 新しい版への切り替えで読み直したときは、開いていた回に戻る
+    if (resume) openLesson(resume);
   })();
 
   return () => {

@@ -111,6 +111,10 @@ jobs:
         with:
           credentials_json: ${{ github.ref_name == 'main' && secrets.GCP_SA_KEY_PROD || secrets.GCP_SA_KEY_DEV }}
 
+      - name: 版の番号を置く（開いているアプリが新しい版に気づいて切り替わるため：update.js）
+        if: steps.t.outputs.skip == 'false'
+        run: echo "{\"v\":\"${GITHUB_SHA}\"}" > version.json && cat version.json
+
       - name: 配信（画面とルール）
         if: steps.t.outputs.skip == 'false'
         run: |
