@@ -8,7 +8,7 @@
 //   ・文献だけの計画も可（「調べればわかる問い」かの点検は第6回の RQ で）。安全・倫理の欄は置かない（AIの依頼文で一言）
 //   ・一歩の日はカレンダーに入れる（その日に通知 → アプリを開くと「やれた？」：r05.js）。共通の中間提出はしない
 // data：seeded・toi・yosou（第4回から写して、直せる）・chatUrl・tk1（ツッコミ①を送った）・tk2（ツッコミ②の文）
-//       ・houhou・dare・miru・kuraberu・itsu・youi・ippo（一歩の日 YYYY-MM-DD）・kaeta（AIの案から変えたこと）・seededOld
+//       ・houhou（4つか「その他」）・houhouEtc（その他の調べ方）・dare・miru・kuraberu・itsu・youi・ippo（一歩の日 YYYY-MM-DD）・kaeta（AIの案から変えたこと）・seededOld
 // 旧版の第4回で計画まで出した生徒（11/13〜12/7）：houhou・nani・kuraberu・hitsuyou を下書きに入れ、序の口・冬休みの文は折りたたみで見せる
 import { quest } from "./common.js";
 
@@ -23,6 +23,7 @@ export const HOUHOU = [
   { name: "実験・観察", when: "条件を変えて比べる／実際にどうなっているかを見て記録する" }
 ];
 // 「何を見る」の欄の名前は、選んだ調べ方で変える
+export const OTHER = "その他";
 const MIRU = { "文献・データ": "比べる数字・資料", "アンケート": "質問（答えを見れば、予想が当たったか分かるように）", "インタビュー": "聞くこと", "実験・観察": "はかるもの・見るもの" };
 export const miruLabel = h => MIRU[h] || "何を見る（質問・聞くこと・はかるもの）";
 // 旧版（第4回の5種類）→ 4種類
@@ -57,7 +58,8 @@ export function calendarUrl(date, title) {
     `&text=${encodeURIComponent(title)}&dates=${ymd(date)}/${ymd(next.toLocaleDateString("sv-SE"))}` +
     `&details=${encodeURIComponent(`今日は探究の一歩の日。終わったら探究ノートを開いて「やれた？」に答えよう。\n${app}`)}`;
 }
-export const calendarTitle = d => `探究の一歩${d.houhou ? `：${tail(d.houhou)}` : ""}${d.dare ? `（${tail(d.dare).slice(0, 20)}）` : ""}`;
+export const houhouText = d => d?.houhou === OTHER && String(d.houhouEtc || "").trim() ? tail(d.houhouEtc) : tail(d?.houhou);
+export const calendarTitle = d => `探究の一歩${houhouText(d) ? `：${houhouText(d)}` : ""}${d.dare ? `（${tail(d.dare).slice(0, 20)}）` : ""}`;
 
 // 計画カード（第5回の画面4・5、冬休み、教員画面の詳細で使う）。空いた欄は赤い空白
 export function planCardHtml(d, esc, { big = false } = {}) {
@@ -69,7 +71,7 @@ export function planCardHtml(d, esc, { big = false } = {}) {
       <p class="pc-head">冬休みに、これをやってくる</p>
       ${row("toi", "確かめる問い", "big")}
       ${row("yosou", "予想・仮説")}
-      ${row("houhou", "調べ方")}
+      ${val("houhou") === OTHER && val("houhouEtc") ? row("houhouEtc", "調べ方", "", x => `その他：${esc(x)}`) : row("houhou", "調べ方")}
       ${row("dare", "だれに・何で")}
       ${row("miru", miruLabel(val("houhou")).replace(/（.*）$/, ""))}
       ${row("kuraberu", "何と比べる")}
@@ -87,9 +89,10 @@ function promptPlan(c) {
   return "私は高校1年生です。探究の授業で、次の問いと予想・仮説を立てました。冬休みに自分で確かめる計画を、あなたと一緒に立てたいです。\n" +
     `問い：${tail(d.toi) || "（問い）"}\n予想・仮説：${tail(d.yosou) || "（予想・仮説）"}\n` +
     (said.length ? `ほかの人にも予想を聞きました（名前は書きません）。\n${said.join("\n")}\n` : "") +
-    "調べ方の候補は、次の4つです。\n" + HOUHOU.map(h => `・${h.name}：${h.when}`).join("\n") + "\n" +
+    "調べ方の基本は、次の4つです。\n" + HOUHOU.map(h => `・${h.name}：${h.when}`).join("\n") + "\n" +
+    "この4つ以外に、この予想・仮説にもっと合う調べ方があれば、それを候補に入れてもかまいません（そのときは、4つより合う理由を一言）。\n" +
     "次の順で、1回に1つずつ進めてください。\n" +
-    "1. 4つのうち、この予想・仮説を確かめるのに合いそうな調べ方を2つ選び、「A：〜」「B：〜」として出してください。それぞれ「予想が外れていたら分かるか」「高校1年生が冬休みに1人でできるか」を一言ずつそえてください。残りの2つを外した理由も1行ずつ書いてください。最後に「AとB、どっちにする？ほかがよければそれも言ってね」と聞いてください。\n" +
+    "1. この予想・仮説を確かめるのに合いそうな調べ方を2つ選び、「A：〜」「B：〜」として出してください。それぞれ「予想が外れていたら分かるか」「高校1年生が冬休みに1人でできるか」を一言ずつそえてください。基本の4つのうち選ばなかったものは、外した理由を1行ずつ書いてください。最後に「AとB、どっちにする？ほかがよければそれも言ってね」と聞いてください。\n" +
     "2. 私が選んだら、インタビューのように1問ずつ聞いてください。質問は「だれに・何で調べる？」→「何を聞く・はかる・見る？」→「何と比べる？」→「いつまでにやる？（1月17日まで）」の順です。毎回、私の問いと予想に合わせた選択肢を4つ（ア〜エ）と「オ：その他（自分で書く）」を出して、選んでもらってください。\n" +
     "3. 全部決まったら、計画案を短くまとめてください（調べ方・だれに何で・何を見る・何と比べる・いつまでに・用意するもの）。\n" +
     "決まり：\n" +
@@ -154,8 +157,10 @@ function cardStep(c) {
     ${field("toi", "確かめる問い（第4回から。直してOK）", { type: "line", qmark: true })}
     ${field("yosou", "予想・仮説", { rows: 2 })}
     <div class="field"><span class="label">調べ方</span>
-      <div class="hh4">${HOUHOU.map(x => `<button type="button" class="hh ${h === x.name ? "on" : ""}" data-houhou="${x.name}"><b>${x.name}</b><span>${x.when}</span></button>`).join("")}</div>
+      <div class="hh4">${HOUHOU.map(x => `<button type="button" class="hh ${h === x.name ? "on" : ""}" data-houhou="${x.name}"><b>${x.name}</b><span>${x.when}</span></button>`).join("")}
+        <button type="button" class="hh ${h === OTHER ? "on" : ""}" data-houhou="${OTHER}"><b>${OTHER}</b><span>4つ以外（AIと話して、もっと合う方法が見つかったとき）</span></button></div>
     </div>
+    ${h === OTHER ? field("houhouEtc", "その他の調べ方", { type: "line" }) : ""}
     ${field("dare", "だれに・何で", { type: "line", placeholder: "相手・材料・資料" })}
     ${field("miru", miruLabel(h), { rows: 3 })}
     ${field("kuraberu", "何と比べる", { type: "line", hint: "自分の予想や、" + quest(4) + "で聞いた2人の予想と比べてもOK。できれば「AとB」で比べよう" })}
@@ -169,7 +174,11 @@ function cardStep(c) {
     ${oldPlanFold(c)}`;
 }
 
-function missing(c) { return REQUIRED.filter(([k]) => !c.v(k)).map(([, label]) => label); }
+function missing(c) {
+  const m = REQUIRED.filter(([k]) => !c.v(k)).map(([, label]) => label);
+  if (c.v("houhou") === OTHER && !c.v("houhouEtc")) m.unshift("その他の調べ方");
+  return m;
+}
 
 export const L05 = {
   id: "L05",

@@ -332,15 +332,15 @@ const VIEWS = {
     head: ["調べ方", "だれに・何で", "何と比べる", "一歩の日", "AIの案から変えたこと"],
     cells: r => {
       const d = r.note?.data || {};
-      return [d.houhou ? `<span class="mchip">${esc(d.houhou)}</span>` : "", esc(d.dare || ""), esc(d.kuraberu || ""), esc(fmtDate(d.ippo)), br(d.kaeta)];
+      return [d.houhou ? `<span class="mchip">${esc(d.houhou)}</span>${d.houhou === "その他" && d.houhouEtc ? `<br><span class="hint">${esc(d.houhouEtc)}</span>` : ""}` : "", esc(d.dare || ""), esc(d.kuraberu || ""), esc(fmtDate(d.ippo)), br(d.kaeta)];
     },
-    nowrap: [0, 3],
+    nowrap: [3],
     chips(rs) {
       const ns = rs.filter(r => r.note);
       if (!ns.length) return "";
       const by = h => ns.filter(r => (r.note.data || {}).houhou === h).length;
       const plain = ns.filter(r => /^(なし|ない|特になし|とくになし|AIのとおり|そのまま)?[。.]?$/.test(String(r.note.data?.kaeta || "").trim()) && r.note.submitted).length;
-      return `<span class="hint">調べ方：</span>${["文献・データ", "アンケート", "インタビュー", "実験・観察"].map(h => `<span class="mchip">${h} <b>${by(h)}</b></span>`).join("")}` +
+      return `<span class="hint">調べ方：</span>${["文献・データ", "アンケート", "インタビュー", "実験・観察", "その他"].map(h => `<span class="mchip">${h} <b>${by(h)}</b></span>`).join("")}` +
         `<span class="hint">「AIの案から変えたこと」が「なし・そのまま」：</span><span class="mchip zero">${plain}人</span>`;
     },
     detail(r) {
@@ -351,10 +351,10 @@ const VIEWS = {
         <div class="tc-row"><span>ツッコミ</span><b>①${d.tk1 ? "送った" : "—"}<br>②${br(d.tk2) || "—"}</b></div>
         ${item(d, "youi", "用意するもの")}`;
     },
-    csvHead: ["確かめる問い", "予想・仮説", "調べ方", "だれに・何で", "何を見る", "何と比べる", "一歩の日", "いつまでに", "用意するもの", "AIの案から変えたこと", "ツッコミ①", "ツッコミ②"],
+    csvHead: ["確かめる問い", "予想・仮説", "調べ方", "その他の調べ方", "だれに・何で", "何を見る", "何と比べる", "一歩の日", "いつまでに", "用意するもの", "AIの案から変えたこと", "ツッコミ①", "ツッコミ②"],
     csvRow: r => {
       const d = r.note?.data || {};
-      return [d.toi, d.yosou, d.houhou, d.dare, d.miru, d.kuraberu, d.ippo, d.itsu, d.youi, d.kaeta, d.tk1 ? "送った" : "", d.tk2];
+      return [d.toi, d.yosou, d.houhou, d.houhouEtc, d.dare, d.miru, d.kuraberu, d.ippo, d.itsu, d.youi, d.kaeta, d.tk1 ? "送った" : "", d.tk2];
     }
   },
   R05: {

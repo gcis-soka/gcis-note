@@ -6,7 +6,7 @@
 //   ・本当の締切は 1/18 のはじめの班（見せ合う）。延ばした回数は教員画面に出す（見るだけ）
 // data：next（次の一歩の日。最初は第5回の一歩の日）・asked（「やれた？」に答えた日）・mode（""/yatta/mada）・delay（まだ の回数）・zenbu（計画は全部やった）
 //       ・yatta・wakatta・kini・zure・kabe（困っていること）・chatUrl
-import { WINTER_END, planCardHtml, fmtDate, todayStr, calendarUrl, calendarTitle, miruLabel } from "./l05.js";
+import { WINTER_END, planCardHtml, fmtDate, todayStr, calendarUrl, calendarTitle, miruLabel, houhouText } from "./l05.js";
 
 const KABE = ["計画が大きすぎた", "相手がつかまらない・答えてくれない", "何から始めるか分からない", "やる気が出ない"];
 const tail = s => String(s || "").trim().replace(/[。．.、,，！!\s　]+$/u, "");
@@ -16,7 +16,7 @@ function promptKabe(c) {
   const L5 = c.prev("L05");
   return "私は高校1年生です。冬休みに、探究の計画を進めていますが、壁に当たっています。\n" +
     `問い：${tail(L5.toi) || "（問い）"}\n予想・仮説：${tail(L5.yosou) || "（予想・仮説）"}\n` +
-    `計画：調べ方「${tail(L5.houhou) || "未定"}」／だれに・何で「${tail(L5.dare) || "未定"}」／${miruLabel(L5.houhou).replace(/（.*）$/, "")}「${tail(L5.miru) || "未定"}」／何と比べる「${tail(L5.kuraberu) || "未定"}」\n` +
+    `計画：調べ方「${houhouText(L5) || "未定"}」／だれに・何で「${tail(L5.dare) || "未定"}」／${miruLabel(L5.houhou).replace(/（.*）$/, "")}「${tail(L5.miru) || "未定"}」／何と比べる「${tail(L5.kuraberu) || "未定"}」\n` +
     `困っていること：${c.v("kabe") || "（困っていること）"}\n` +
     "次の順で、1回に1つずつ進めてください。\n" +
     "1. 困っていることについて、1つだけ質問して、くわしく聞いてください。\n" +
