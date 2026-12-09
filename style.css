@@ -729,7 +729,7 @@ input.date { width: auto; min-width: 12em; display: block; margin-top: 4px; }
 .nc-tip { background: #1d2026; color: #fff; border: 0; border-radius: 14px; padding: 12px 16px; }
 .nc-tip b { color: #fff; }
 .nc-tip small { color: #c9ccd3; }
-.kumitate .km-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; margin: 10px 0 6px; }
-.kumitate .km { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; display: grid; gap: 2px; }
-.kumitate .km b { font-size: 14.5px; color: var(--accent); }
-.kumitate .km span { font-size: 13.5px; color: var(--sub); line-height: 1.5; }
+.kumitate { margin: 4px 0 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.kumitate .km-cap { font-size: 13.5px; color: var(--sub); margin-right: 2px; }
+.kumitate .km { font-size: 13.5px; font-weight: 700; color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 2px 10px; }
+.kumitate small { flex-basis: 100%; font-size: 13px; color: var(--sub); }
