@@ -102,7 +102,7 @@ function promptPlan(c) {
     "・危ないこと、人を傷つけたり迷惑をかけたりしそうなことがあれば、一言伝える。";
 }
 
-// ふりかえり（12/9 先生：いきなり読む量ではない → 問いと予想だけを大きく。Quest 4 は折りたたみ。AIへの文には全部入る）
+// ふりかえり（12/9 先生：いきなり読む量ではない → 問いと予想だけ。Quest 4 は折りたたみ。AIへの文には全部入る。今日やることは箇条書きのまま）
 function recapHtml(c) {
   const L4 = c.prev("L04"), R4 = c.prev("R04"), esc = c.esc;
   const row = (label, t) => String(t || "").trim() ? `<div class="tc-row"><span>${label}</span><b>${esc(t).replace(/\n/g, "<br>")}</b></div>` : "";
@@ -203,8 +203,14 @@ export const L05 = {
     const { promptBox, field, d, esc } = c;
     if (i === 0) return `
       ${recapHtml(c)}
-      <p class="q4-cap">今日やること</p>
-      <ol class="l5-flow"><li>AIと計画</li><li>AIにツッコむ</li><li>計画カード</li><li>班で宣言</li></ol>`;
+      <div class="share"><b>今日やること</b>
+        <ol class="todo">
+          <li><b>AIと計画を立てる</b>：どの調べ方なら、自分の予想・仮説を確かめられる？</li>
+          <li><b>AIにツッコむ</b>（2回）：AIの案を、自分で確かめさせる・直させる</li>
+          <li><b>計画カードを書く</b>：自分の言葉で</li>
+          <li><b>班で見せ合う</b>：「冬休みに、これをやってくる」</li>
+        </ol>
+      </div>`;
 
     if (i === 1) return `
       ${KOKOROE}
