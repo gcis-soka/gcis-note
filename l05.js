@@ -41,10 +41,10 @@ const KOKOROE = `<div class="kokoroe"><b>AIは、ほめがちで、まちがえ�
 // 注文の例（12/9 先生：AIに注文をつけられるように。使う場面を一言そえる）
 const CHUUMON = [
   ["どれがいいか迷ったら", "どれが一番効果が高い？ 理由も教えて。"],
-  ["長くて読む気にならないときは", "もっと短く、パッと見で分かるようにして。"],
-  ["どの選択肢もピンとこないときは", "ほかの選択肢も出して。"],
-  ["2つで決めきれないときは", "それぞれの良い点と弱い点は？"],
-  ["言葉が難しいときは", "中学生にも分かる言葉で言いかえて。"]
+  ["長くて読む気にならないとき", "もっと短く、パッと見で分かるようにして。"],
+  ["どの選択肢もピンとこないとき", "ほかの選択肢も出して。"],
+  ["2つで決めきれないとき", "それぞれの良い点と弱い点は？"],
+  ["言葉が難しいとき", "中学生にも分かる言葉で言いかえて。"]
 ];
 const TSUKKOMI2 = [
   { label: "もっと簡単に", text: "＿＿くらいでできるように、計画を小さくして。" },
@@ -117,8 +117,14 @@ function promptPlan(c) {
 // お助けワード：AIの文とコピーのボタンの間に置く（対話中も左の窓に見えたまま。12/9 先生）
 const otasuke = esc => `
   <div class="otasuke">
-    <p class="ot-head">お助けワード<small>AIとの会話で、こんなときに使おう（押すとコピー）</small></p>
-    ${CHUUMON.map(([when, t]) => `<div class="cm-row"><span>${when}</span><button type="button" class="ot-chip" data-copytext="${esc(t)}">${esc(t)}</button></div>`).join("")}
+    <div class="ot-head"><b>お助けワード</b><span>AIとの会話で、こんなときに。押すとコピーできます</span></div>
+    <div class="ot-grid">${CHUUMON.map(([when, t]) => `
+      <button type="button" class="ot-tile" data-copytext="${esc(t)}">
+        <span class="ot-when">${esc(when)}</span>
+        <span class="ot-say">「${esc(t)}」</span>
+        <span class="ot-copy">コピー</span>
+      </button>`).join("")}
+    </div>
   </div>`;
 
 // 新しいチャットのチェック役（12/9）：カードの中身を見せて、弱いところを3つ。冬休み前のことは別枠で1行（3つの枠を食わない）
@@ -347,7 +353,9 @@ export const L05 = {
       (navigator.clipboard?.writeText(text) || Promise.reject()).catch(() => {
         const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove();
       });
-      const was = ct.textContent; ct.textContent = "コピーしました ✓"; setTimeout(() => { ct.textContent = was; }, 1500);
+      const tag = ct.querySelector(".ot-copy");
+      if (tag) { ct.classList.add("copied"); tag.textContent = "コピーしました ✓"; setTimeout(() => { ct.classList.remove("copied"); tag.textContent = "コピー"; }, 1600); }
+      else { const was = ct.textContent; ct.textContent = "コピーしました ✓"; setTimeout(() => { ct.textContent = was; }, 1500); }
       return true;
     }
     if (t.closest("[data-review-open]")) { openGemini({ force: true, key: "gcis_gemini_L05_review" }); return true; }
