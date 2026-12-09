@@ -1,5 +1,5 @@
 // 生徒画面の枠：ホーム・クラスと番号・保存・画面の切り替え
-// ステージ（前のステージを提出すると次が出る）の中身は l01.js・r01.js・l02.js・r02.js・l03.js・r03.js・l04.js … に書く
+// ステージ（前のステージを提出すると次が出る）の中身は l01.js・r01.js・l02.js・r02.js・l03.js・r03.js・l04.js・r04.js・l05.js・r05.js に書く
 import {
   escapeHtml, kiOf, classLabel, openGemini, chatUrlOf, chatUrlProblem, snapKeys, snapFirst, quest,
   CLASSES, MAX_NUMBER, TEST_CLASS
@@ -12,10 +12,12 @@ import { L03 } from "./l03.js";
 import { R03 } from "./r03.js";
 import { L04 } from "./l04.js";
 import { R04 } from "./r04.js";
+import { L05 } from "./l05.js";
+import { R05 } from "./r05.js";
 import { checkUpdate, updatePending, reloadInto, takeResume } from "./update.js";
 
 // ステージの順。足すときはここに並べる（teacher.js の VIEWS・firestore.rules の lesson も足す）
-const LESSONS = [L01, R01, L02, R02, L03, R03, L04, R04];
+const LESSONS = [L01, R01, L02, R02, L03, R03, L04, R04, L05, R05];
 const stageLabel = L => L.no ? `第${L.no}回` : L.quest ? quest(L.quest) : "";
 const MAP = ["気になる", "一歩", "文献", "問い", "計画", "着手", "RQ"];
 const SHORT_MSG = "思いついたことを、もう少しだけ足してみよう（いつ？どんなとき？）";

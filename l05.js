@@ -1,0 +1,311 @@
+// ステージ9／第5回（12/14）調べ方を選んで、冬休みの計画を立てる
+// 12/9 先生と相談（L05.md）：
+//   ・この回の中心は「どの調べ方なら、自分の予想・仮説を確かめられるか」を決めること
+//   ・AIに提案させてよい。困るのは言いなりになること → AIに自分で指示を出して確かめさせる・直させる（ツッコミ）を必ず通す
+//   ・流れ：ふりかえり → AIと計画（調べ方を2択 → インタビュー4択 → 計画案）→ ツッコミ2回（1回目は全員共通・2回目は穴うめで AI に直させる）
+//           → 計画カードを自分の言葉で＋「AIの案から変えたこと」→ 班で見せ合う（宣言。理由は出さない）→ 冬休みの進め方・提出
+//   ・班の前は必須なし（空いた欄は赤い空白のまま見える）。提出に要るのは REQUIRED の欄
+//   ・文献だけの計画も可（「調べればわかる問い」かの点検は第6回の RQ で）。安全・倫理の欄は置かない（AIの依頼文で一言）
+//   ・一歩の日はカレンダーに入れる（その日に通知 → アプリを開くと「やれた？」：r05.js）。共通の中間提出はしない
+// data：seeded・toi・yosou（第4回から写して、直せる）・chatUrl・tk1（ツッコミ①を送った）・tk2（ツッコミ②の文）
+//       ・houhou・dare・miru・kuraberu・itsu・youi・ippo（一歩の日 YYYY-MM-DD）・kaeta（AIの案から変えたこと）・seededOld
+// 旧版の第4回で計画まで出した生徒（11/13〜12/7）：houhou・nani・kuraberu・hitsuyou を下書きに入れ、序の口・冬休みの文は折りたたみで見せる
+import { quest } from "./common.js";
+
+export const WINTER_START = "2026-12-14";
+export const WINTER_END = "2027-01-17"; // 1/18 の第6回のはじめに班で見せ合う
+
+// 4つの調べ方と、どんな予想を確かめるのに強いか（スライドと同じ）
+export const HOUHOU = [
+  { name: "文献・データ", when: "広い範囲・長い期間のことを、本・論文・ニュース・国の調査の数字で比べる" },
+  { name: "アンケート", when: "たくさんの人の「どう思う・どうしている」を、数や割合で比べる" },
+  { name: "インタビュー", when: "少しの人に、「なぜ」「どんな経験」を深く聞く" },
+  { name: "実験・観察", when: "条件を変えて比べる／実際にどうなっているかを見て記録する" }
+];
+// 「何を見る」の欄の名前は、選んだ調べ方で変える
+const MIRU = { "文献・データ": "比べる数字・資料", "アンケート": "質問（答えを見れば、予想が当たったか分かるように）", "インタビュー": "聞くこと", "実験・観察": "はかるもの・見るもの" };
+export const miruLabel = h => MIRU[h] || "何を見る（質問・聞くこと・はかるもの）";
+// 旧版（第4回の5種類）→ 4種類
+const OLD_HOUHOU = { "文献・データ": "文献・データ", "アンケート": "アンケート", "インタビュー": "インタビュー", "観察": "実験・観察", "実験・制作": "実験・観察" };
+
+const REQUIRED = [["houhou", "調べ方"], ["dare", "だれに・何で"], ["miru", "何を見る"], ["kuraberu", "何と比べる"], ["ippo", "一歩の日"], ["kaeta", "AIの案から変えたこと"]];
+
+const KOKOROE = `<div class="kokoroe"><b>AIは、ほめがちで、まちがえやすい。<br>だから、流されずに、食い下がろう。</b><small>AIが答えをコロッと変えたら、それも流されているサイン</small></div>`;
+
+const TSUKKOMI1 = "本当にこの計画で大丈夫？ 冬休みに高1の私が1人でやるとして、つまずきそうな所を3つ教えて。";
+const TSUKKOMI2 = [
+  { label: "もっと簡単に", text: "＿＿くらいでできるように、計画を小さくして。" },
+  { label: "やりたいことと違う", text: "本当は＿＿がやりたい。それに合わせて計画を直して。" },
+  { label: "確かめられる形に", text: "予想が外れていたら分かる形に、計画を直して。" },
+  { label: "相手を変える", text: "＿＿に聞く形に、計画を変えて。" }
+];
+
+const tail = s => String(s || "").trim().replace(/[。．.、,，！!\s　]+$/u, "");
+export const todayStr = () => new Date().toLocaleDateString("sv-SE"); // YYYY-MM-DD（端末の日付）
+export function fmtDate(s) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(s || ""))) return "";
+  const d = new Date(s + "T00:00:00");
+  return `${d.getMonth() + 1}/${d.getDate()}（${"日月火水木金土"[d.getDay()]}）`;
+}
+// Googleカレンダーに終日の予定を入れるリンク（学校のアカウントで開く）。予定の中にアプリのURLを入れる
+export function calendarUrl(date, title) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date || ""))) return "";
+  const next = new Date(date + "T00:00:00"); next.setDate(next.getDate() + 1);
+  const ymd = s => s.replace(/-/g, "");
+  const app = `${location.origin}/`;
+  return "https://calendar.google.com/calendar/render?action=TEMPLATE" +
+    `&text=${encodeURIComponent(title)}&dates=${ymd(date)}/${ymd(next.toLocaleDateString("sv-SE"))}` +
+    `&details=${encodeURIComponent(`今日は探究の一歩の日。終わったら探究ノートを開いて「やれた？」に答えよう。\n${app}`)}`;
+}
+export const calendarTitle = d => `探究の一歩${d.houhou ? `：${tail(d.houhou)}` : ""}${d.dare ? `（${tail(d.dare).slice(0, 20)}）` : ""}`;
+
+// 計画カード（第5回の画面4・5、冬休み、教員画面の詳細で使う）。空いた欄は赤い空白
+export function planCardHtml(d, esc, { big = false } = {}) {
+  const val = k => String(d?.[k] ?? "").trim();
+  const row = (k, label, cls = "", f = x => esc(x).replace(/\n/g, "<br>")) =>
+    `<div class="tc-row ${cls}"><span>${label}</span>${val(k) ? `<b>${f(val(k))}</b>` : `<b class="blank" aria-label="まだ書いていない">　</b>`}</div>`;
+  return `
+    <div class="plancard ${big ? "big" : ""}">
+      <p class="pc-head">冬休みに、これをやってくる</p>
+      ${row("toi", "確かめる問い", "big")}
+      ${row("yosou", "予想・仮説")}
+      ${row("houhou", "調べ方")}
+      ${row("dare", "だれに・何で")}
+      ${row("miru", miruLabel(val("houhou")).replace(/（.*）$/, ""))}
+      ${row("kuraberu", "何と比べる")}
+      <div class="pc-two">${row("ippo", "一歩の日", "", fmtDate)}${row("itsu", "いつまでに", "", fmtDate)}</div>
+      ${val("youi") ? row("youi", "用意するもの") : ""}
+    </div>`;
+}
+
+// ---------- AIへの依頼文 ----------
+function promptPlan(c) {
+  const d = c.d, R4 = c.prev("R04");
+  const said = [["学校の先生", R4.sYosou, R4.sHow], ["友だち・家族", R4.tYosou, R4.tHow]]
+    .filter(([, y]) => String(y || "").trim())
+    .map(([w, y, h]) => `・${w}の予想：${tail(y)}${String(h || "").trim() ? `／確かめ方：${tail(h)}` : ""}`);
+  return "私は高校1年生です。探究の授業で、次の問いと予想・仮説を立てました。冬休みに自分で確かめる計画を、あなたと一緒に立てたいです。\n" +
+    `問い：${tail(d.toi) || "（問い）"}\n予想・仮説：${tail(d.yosou) || "（予想・仮説）"}\n` +
+    (said.length ? `ほかの人にも予想を聞きました（名前は書きません）。\n${said.join("\n")}\n` : "") +
+    "調べ方の候補は、次の4つです。\n" + HOUHOU.map(h => `・${h.name}：${h.when}`).join("\n") + "\n" +
+    "次の順で、1回に1つずつ進めてください。\n" +
+    "1. 4つのうち、この予想・仮説を確かめるのに合いそうな調べ方を2つ選び、「A：〜」「B：〜」として出してください。それぞれ「予想が外れていたら分かるか」「高校1年生が冬休みに1人でできるか」を一言ずつそえてください。残りの2つを外した理由も1行ずつ書いてください。最後に「AとB、どっちにする？ほかがよければそれも言ってね」と聞いてください。\n" +
+    "2. 私が選んだら、インタビューのように1問ずつ聞いてください。質問は「だれに・何で調べる？」→「何を聞く・はかる・見る？」→「何と比べる？」→「いつまでにやる？（1月17日まで）」の順です。毎回、私の問いと予想に合わせた選択肢を4つ（ア〜エ）と「オ：その他（自分で書く）」を出して、選んでもらってください。\n" +
+    "3. 全部決まったら、計画案を短くまとめてください（調べ方・だれに何で・何を見る・何と比べる・いつまでに・用意するもの）。\n" +
+    "決まり：\n" +
+    "・1回の返事は短く。ほめすぎない。\n" +
+    "・私が自分の考えを言ったら、それを大事にして進める。決めるのは私です。\n" +
+    "・冬休みに高校1年生が1人でできる大きさにする。\n" +
+    "・危ないこと、人を傷つけたり迷惑をかけたりしそうなことがあれば、一言伝える。";
+}
+
+function recapHtml(c) {
+  const L4 = c.prev("L04"), R4 = c.prev("R04"), esc = c.esc;
+  const row = (label, t) => String(t || "").trim() ? `<div class="tc-row"><span>${label}</span><b>${esc(t).replace(/\n/g, "<br>")}</b></div>` : "";
+  const who = (w, y, h) => String(y || "").trim() ? `${esc(y)}${String(h || "").trim() ? `<br><small>確かめ方：${esc(h)}</small>` : ""}` : "";
+  const s = who(R4.sensei, R4.sYosou, R4.sHow), t = who(R4.tomo, R4.tYosou, R4.tHow);
+  return `
+    <div class="recap">
+      <div class="tc-row big"><span>選んだ問い（第4回）</span><b>${esc(L4.toi || "—")}</b></div>
+      ${row("自分の予想・仮説", L4.yosou)}
+      ${s ? `<div class="tc-row"><span>${quest(4)}：学校の先生の予想</span><b>${s}</b></div>` : ""}
+      ${t ? `<div class="tc-row"><span>${quest(4)}：友だち・家族の予想</span><b>${t}</b></div>` : ""}
+      ${row(`${quest(4)}：気になったこと`, R4.kini)}
+    </div>`;
+}
+
+// 最初に開いたとき：問いと予想を第4回から写す（直せる）。旧版の計画があれば下書きに入れる
+function seed(c) {
+  const d = c.d, L4 = c.prev("L04");
+  if (!d.seeded) {
+    if (!String(d.toi || "").trim() && L4.toi) d.toi = L4.toi;
+    if (!String(d.yosou || "").trim() && L4.yosou) d.yosou = L4.yosou;
+    c.set("seeded", 1);
+  }
+  if (!d.seededOld && L4.houhou) {
+    if (!d.houhou && OLD_HOUHOU[L4.houhou]) d.houhou = OLD_HOUHOU[L4.houhou];
+    if (!d.miru && L4.nani) d.miru = L4.nani;
+    if (!d.kuraberu && L4.kuraberu) d.kuraberu = L4.kuraberu;
+    if (!d.youi && L4.hitsuyou) d.youi = L4.hitsuyou;
+    c.set("seededOld", 1);
+  }
+}
+function oldPlanFold(c) {
+  const L4 = c.prev("L04"), esc = c.esc;
+  if (!L4.houhou && !L4.yotei && !L4.yotei2) return "";
+  const row = (k, label) => String(L4[k] || "").trim() ? `<div class="tc-row"><span>${label}</span><b>${esc(L4[k]).replace(/\n/g, "<br>")}</b></div>` : "";
+  return `
+    <details class="memo-fold">
+      <summary>前の画面（第4回）で書いた計画<span class="hint">（使えるところは下の欄に入れてあります）</span></summary>
+      <div class="recap">${row("houhou", "調べ方")}${row("nani", "確かめること")}${row("yotei", "序の口")}${row("yotei2", "冬休み")}${row("hitsuyou", "必要なもの・人")}${row("kuraberu", "比べるもの")}</div>
+    </details>`;
+}
+
+const dateInput = (key, val, min, max) =>
+  `<input type="date" class="date" data-key="${key}" value="${val}" min="${min}" max="${max}">`;
+
+function cardStep(c) {
+  const { field, d, esc } = c;
+  const h = String(d.houhou || "");
+  const cal = calendarUrl(d.ippo, calendarTitle(d));
+  return `
+    <p>AIと話して決めたことを、<b>自分の言葉で</b>書こう。AIの文をそのまま写さない。</p>
+    ${field("toi", "確かめる問い（第4回から。直してOK）", { type: "line", qmark: true })}
+    ${field("yosou", "予想・仮説", { rows: 2 })}
+    <div class="field"><span class="label">調べ方</span>
+      <div class="hh4">${HOUHOU.map(x => `<button type="button" class="hh ${h === x.name ? "on" : ""}" data-houhou="${x.name}"><b>${x.name}</b><span>${x.when}</span></button>`).join("")}</div>
+    </div>
+    ${field("dare", "だれに・何で", { type: "line", placeholder: "相手・材料・資料" })}
+    ${field("miru", miruLabel(h), { rows: 3 })}
+    ${field("kuraberu", "何と比べる", { type: "line", hint: "自分の予想や、" + quest(4) + "で聞いた2人の予想と比べてもOK。できれば「AとB」で比べよう" })}
+    <div class="row">
+      <label class="field"><span class="label">一歩の日（最初にやる日）</span><span class="hint">その日にカレンダーが知らせてくれます</span>${dateInput("ippo", esc(d.ippo || ""), WINTER_START, WINTER_END)}</label>
+      <label class="field"><span class="label">いつまでに</span><span class="hint">1/17（日）まで</span>${dateInput("itsu", esc(d.itsu || ""), WINTER_START, WINTER_END)}</label>
+    </div>
+    <p data-cal-wrap ${cal ? "" : "hidden"}><a class="btn ghost small" data-cal target="_blank" rel="noopener" href="${esc(cal)}">📅 Googleカレンダーに入れる ↗</a> <span class="hint">学校のアカウントで開いて「保存」</span></p>
+    ${field("youi", "用意するもの（なくてもOK）", { type: "line" })}
+    ${field("kaeta", "AIの案から変えたこと・やめたこと", { rows: 2, hint: "変えなかった人は、変えなかった理由" })}
+    ${oldPlanFold(c)}`;
+}
+
+function missing(c) { return REQUIRED.filter(([k]) => !c.v(k)).map(([, label]) => label); }
+
+export const L05 = {
+  id: "L05",
+  no: 5,
+  title: "調べ方を選んで、冬休みの計画を立てよう",
+  sub: "12/14（月）の授業で",
+  mapAt: 4, // 計画（提出すると「着手」へ）
+  after: "R04", // Quest 4 を出すと開く（12/9 先生）
+  uses: ["L04", "R04"],
+  steps: [
+    { title: "ふりかえり", mins: 1 },
+    { title: "AIと計画を立てる", mins: 10 },
+    { title: "AIにツッコむ（2回）", mins: 5 },
+    { title: "計画カードを書く", mins: 6 },
+    { title: "班で見せ合う", mins: 8 },
+    { title: "冬休みの進め方・提出", mins: 3 }
+  ],
+  geminiKey: "gcis_gemini_L05",
+
+  render(i, c) {
+    seed(c);
+    const { promptBox, field, d, esc } = c;
+    if (i === 0) return `
+      ${recapHtml(c)}
+      <div class="share"><b>今日やること</b>
+        <ol class="todo">
+          <li><b>AIと計画を立てる</b>：どの調べ方なら、自分の予想・仮説を確かめられる？</li>
+          <li><b>AIにツッコむ</b>（2回）：AIの案を、自分で確かめさせる・直させる</li>
+          <li><b>計画カードを書く</b>：自分の言葉で</li>
+          <li><b>班で見せ合う</b>：「冬休みに、これをやってくる」</li>
+        </ol>
+      </div>`;
+
+    if (i === 1) return `
+      ${KOKOROE}
+      <p>AIに<b>調べ方の候補を2つ</b>出してもらい、選んだら、<b>だれに・何を・何と比べる・いつまでに</b>を1つずつ決めていこう。AIが選択肢を出してくれます。</p>
+      ${promptBox(promptPlan(c), { first: true })}
+      <details class="fold tips" open><summary>選ぶときのコツ</summary>
+        <ul>
+          <li>決めるのは自分。<b>「予想が外れていたら、それが分かる？」</b>で選ぼう</li>
+          <li>選択肢にないことをやりたければ「その他」で、自分の考えを書いてOK</li>
+          <li>AIが選択肢の形をやめても大丈夫。そのまま話して決めよう</li>
+        </ul>
+      </details>
+      <details class="fold"><summary>4つの調べ方</summary>
+        <div class="recap">${HOUHOU.map(h => `<div class="tc-row"><span>${h.name}</span><b>${h.when}</b></div>`).join("")}</div>
+      </details>
+      <p class="hint">AIが計画案をまとめたら、次へ。</p>`;
+
+    if (i === 2) return `
+      ${KOKOROE}
+      <p class="step-lead"><b>① 全員：本当に大丈夫か、確かめさせる</b>　この文を、同じチャットに送ろう。</p>
+      <div class="prompt">
+        <div class="prompt-head">AIに送る文</div>
+        <pre class="prompt-text">${esc(TSUKKOMI1)}</pre>
+        <div class="prompt-actions"><button class="btn" data-copy>コピーする</button><button class="btn ghost" data-gemini>Geminiの窓に戻る ↗</button></div>
+        <p class="note" data-gemini-msg>さっきの<b>Geminiの同じチャット</b>に貼って送ろう。</p>
+      </div>
+      <p class="tk-done"><button type="button" class="bopt ${d.tk1 ? "on" : ""}" data-tk1>${d.tk1 ? "送った ✓" : "送ったら押す"}</button></p>
+      <p class="step-lead"><b>② AIに、AIの案を直させる</b>　型を選んで、＿＿を自分の言葉にして送ろう。自分で考えた文でもOK。</p>
+      ${field("tk2", "", { rows: 2, chips: TSUKKOMI2, placeholder: "型を押すと入ります" })}
+      <p data-tk2-msg class="hint warn-text" hidden>＿＿のところを、自分の言葉にしよう</p>
+      <p><button type="button" class="btn ghost small" data-copy-tk2>この文をコピーする</button></p>
+      <p class="hint">AIの返事を見て、まだ気になるところがあれば、何回ツッコんでもOK。</p>`;
+
+    if (i === 3) return cardStep(c);
+
+    if (i === 4) return `
+      <p>班で順番に、<b>「冬休みに、これをやってくる」</b>と宣言しよう（1人1分半）。</p>
+      <div class="share">
+        <ol class="todo">
+          <li>カードを見せて、問い・予想・何をやるかを話す</li>
+          <li>聞いた人は「いいね」「それ面白い」など、一言だけ返す</li>
+          <li>話し終わったら、話した人が「ありがとう！じゃあ次、〇〇さん」と次の人を指名</li>
+        </ol>
+      </div>
+      <p><button type="button" class="btn ghost small" data-fullscreen>カードを画面いっぱいに出す</button> <span class="hint">もどすときは Esc</span></p>
+      <div data-bigcard>${planCardHtml(d, esc, { big: true })}</div>
+      <p class="hint">赤いところは、まだ書いていない欄です。班のあとに書き足せます。</p>`;
+
+    // i === 5：冬休みの進め方・提出
+    const miss = missing(c);
+    return `
+      ${planCardHtml(d, esc)}
+      ${miss.length && !c.submitted ? `<p class="warn-text">まだ書いていない欄：${miss.map(esc).join("・")}（「← もどる」で書き足そう）</p>` : ""}
+      <div class="share"><b>冬休みの進め方</b>
+        <ol class="todo">
+          <li><b>一歩の日</b>にカレンダーが知らせてくれたら、やってみる</li>
+          <li>終わったら探究ノートを開くと「やれた？」と聞かれます。やったことと、<b>分かったこと｜気になったこと</b>を書こう</li>
+          <li>できなかったら、次にやる日を決め直せばOK。計画が大きすぎたら、AIに相談できます</li>
+          <li><b>1/18（月）のはじめに、班で「やってきたこと」を見せ合います</b></li>
+        </ol>
+      </div>
+      ${d.ippo && !c.submitted ? `<p><a class="btn ghost small" target="_blank" rel="noopener" href="${esc(calendarUrl(d.ippo, calendarTitle(d)))}">📅 一歩の日をカレンダーに入れる ↗</a></p>` : ""}
+      ${c.submitted ? `<p class="okmsg">提出済み ✓　あとから直しても自動で保存されます。</p>` : ""}`;
+  },
+
+  canNext(i, c) {
+    if (i === 2) return !!(c.d.tk1 && c.v("tk2") && !c.v("tk2").includes("＿＿"));
+    if (i === 5) return missing(c).length === 0;
+    return true;
+  },
+  need(i, c) {
+    if (i === 2) return [!c.d.tk1 && "①を送ったしるし", (!c.v("tk2") || c.v("tk2").includes("＿＿")) && "②のツッコミ"].filter(Boolean);
+    if (i === 5) return missing(c);
+    return [];
+  },
+  onInput(el, c) {
+    const k = el.dataset.key;
+    if (k === "tk2") { const m = c.app.querySelector("[data-tk2-msg]"); if (m) m.hidden = !c.v("tk2").includes("＿＿"); }
+    if (k === "ippo" || k === "dare") {
+      const a = c.app.querySelector("[data-cal]"), w = c.app.querySelector("[data-cal-wrap]");
+      const u = calendarUrl(c.d.ippo, calendarTitle(c.d));
+      if (a && u) a.href = u;
+      if (w) w.hidden = !u;
+    }
+  },
+  onClick(t, c) {
+    const hh = t.closest("[data-houhou]");
+    if (hh) { c.set("houhou", c.d.houhou === hh.dataset.houhou ? "" : hh.dataset.houhou); c.rerender(); return true; }
+    if (t.closest("[data-tk1]")) { c.set("tk1", c.d.tk1 ? "" : 1); c.rerender(); return true; }
+    const cp = t.closest("[data-copy-tk2]");
+    if (cp) {
+      const text = c.v("tk2");
+      if (!text) return true;
+      (navigator.clipboard?.writeText(text) || Promise.reject()).catch(() => {
+        const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove();
+      });
+      cp.textContent = "コピーしました ✓ Geminiに貼って送ろう";
+      setTimeout(() => { cp.textContent = "この文をコピーする"; }, 2500);
+      return true;
+    }
+    if (t.closest("[data-fullscreen]")) {
+      const el = c.app.querySelector("[data-bigcard]");
+      el?.requestFullscreen?.().catch(() => {});
+      return true;
+    }
+    return false;
+  }
+};

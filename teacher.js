@@ -3,6 +3,7 @@ import {
   escapeHtml, classLabel as baseClassLabel, kiLabel, firstYearKi, methodOf, lsGet, lsSet, quest, classSize,
   CLASSES, TEST_CLASS, METHODS, PICK_N, listOf, booksOf, doiOf, memoText
 } from "./common.js";
+import { planCardHtml, fmtDate, miruLabel } from "./l05.js";
 
 const GRADE = -1; // 「学年」タブ（全クラスのまとめ）
 const classLabel = c => c === GRADE ? "学年" : baseClassLabel(c);
@@ -321,6 +322,74 @@ const VIEWS = {
     csvRow: r => {
       const d = r.note?.data || {}, s = r.l04?.data || {};
       return [s.toi, s.yosou, d.sensei, d.sYosou, d.sHow, d.tomo, d.tYosou, d.tHow, d.kini, d.did, d.yatta, d.wakatta, d.zure, d.hirogeru, d.yarunara];
+    }
+  },
+  L05: {
+    tab: "第5回", date: "2026-12-14",
+    // 12/9：AIと計画（2択→4択→計画案）→ ツッコミ2回 → 計画カード＋「AIの案から変えたこと」→ 班で見せ合う → 提出
+    // 「変えたこと」が「なし」「AIのとおり」ばかりなら、流されている生徒が見える（12/9 先生と相談）
+    stepNames: ["ふりかえり", "AIと計画", "ツッコむ", "計画カード", "班で見せ合う", "提出"],
+    head: ["調べ方", "だれに・何で", "何と比べる", "一歩の日", "AIの案から変えたこと"],
+    cells: r => {
+      const d = r.note?.data || {};
+      return [d.houhou ? `<span class="mchip">${esc(d.houhou)}</span>` : "", esc(d.dare || ""), esc(d.kuraberu || ""), esc(fmtDate(d.ippo)), br(d.kaeta)];
+    },
+    nowrap: [0, 3],
+    chips(rs) {
+      const ns = rs.filter(r => r.note);
+      if (!ns.length) return "";
+      const by = h => ns.filter(r => (r.note.data || {}).houhou === h).length;
+      const plain = ns.filter(r => /^(なし|ない|特になし|とくになし|AIのとおり|そのまま)?[。.]?$/.test(String(r.note.data?.kaeta || "").trim()) && r.note.submitted).length;
+      return `<span class="hint">調べ方：</span>${["文献・データ", "アンケート", "インタビュー", "実験・観察"].map(h => `<span class="mchip">${h} <b>${by(h)}</b></span>`).join("")}` +
+        `<span class="hint">「AIの案から変えたこと」が「なし・そのまま」：</span><span class="mchip zero">${plain}人</span>`;
+    },
+    detail(r) {
+      const d = r.note?.data || {};
+      return `
+        ${planCardHtml(d, esc)}
+        ${item(d, "kaeta", "AIの案から変えたこと・やめたこと")}
+        <div class="tc-row"><span>ツッコミ</span><b>①${d.tk1 ? "送った" : "—"}<br>②${br(d.tk2) || "—"}</b></div>
+        ${item(d, "youi", "用意するもの")}`;
+    },
+    csvHead: ["確かめる問い", "予想・仮説", "調べ方", "だれに・何で", "何を見る", "何と比べる", "一歩の日", "いつまでに", "用意するもの", "AIの案から変えたこと", "ツッコミ①", "ツッコミ②"],
+    csvRow: r => {
+      const d = r.note?.data || {};
+      return [d.toi, d.yosou, d.houhou, d.dare, d.miru, d.kuraberu, d.ippo, d.itsu, d.youi, d.kaeta, d.tk1 ? "送った" : "", d.tk2];
+    }
+  },
+  R05: {
+    tab: "冬休み", date: "2026-12-21", noStall: true, // 家でやるので「止まってる？」は出さない
+    // 12/9：共通の中間提出はしない。一歩の日に「やれた？」→ やった／まだ（延ばした回数）。締切は 1/18 のはじめの班
+    stepNames: ["記録"],
+    head: ["調べ方（第5回）", "次の一歩の日", "延ばした", "やったこと", "分かったこと"],
+    cells: r => {
+      const d = r.note?.data || {}, p = r.l05?.data || {};
+      const next = d.next ?? p.ippo;
+      return [esc(p.houhou || ""), d.zenbu ? `<span class="mchip">全部やった</span>` : esc(fmtDate(next)),
+        d.delay ? `<span class="mchip zero">${esc(d.delay)}回</span>` : "", br(d.yatta), br(d.wakatta)];
+    },
+    nowrap: [0, 1, 2],
+    chips(rs) {
+      const ns = rs.filter(r => r.note);
+      if (!ns.length) return "";
+      const did = ns.filter(r => String(r.note.data?.yatta || "").trim() || String(r.note.data?.wakatta || "").trim()).length;
+      const late = ns.filter(r => Number(r.note.data?.delay) >= 2).length;
+      return `<span class="hint">冬休み：</span><span class="mchip">記録あり <b>${did}</b></span><span class="mchip zero">2回以上延ばした <b>${late}</b></span>`;
+    },
+    detail(r) {
+      const d = r.note?.data || {}, p = r.l05?.data || {};
+      return `
+        ${planCardHtml(p, esc)}
+        <div class="tc-row"><span>次の一歩の日</span><b>${d.zenbu ? "計画は全部やった" : esc(fmtDate(d.next ?? p.ippo) || "—")}${d.delay ? `（延ばした：${esc(d.delay)}回）` : ""}</b></div>
+        <div class="tc-row"><span>やったこと</span><b>${br(d.yatta) || "—"}</b></div>
+        <div class="tc-row"><span>分かったこと</span><b>${br(d.wakatta) || "—"}</b></div>
+        <div class="tc-row"><span>気になったこと</span><b>${br(d.kini) || "—"}</b></div>
+        ${item(d, "zure", "予想と比べて")}${item(d, "kabe", "壁（AIに相談）")}`;
+    },
+    csvHead: ["確かめる問い", "調べ方", "次の一歩の日", "延ばした回数", "全部やった", "やったこと", "分かったこと", "気になったこと", "予想と比べて", "壁（AIに相談）"],
+    csvRow: r => {
+      const d = r.note?.data || {}, p = r.l05?.data || {};
+      return [p.toi, p.houhou, d.next ?? p.ippo, d.delay || 0, d.zenbu ? "○" : "", d.yatta, d.wakatta, d.kini, d.zure, d.kabe];
     }
   }
 };
@@ -722,6 +791,17 @@ export function mountTeacher({ be, app, dlg }) {
         data: { sensei: "（例）数学の〇〇先生", sYosou: "（先生の予想の例）音の大きさによると思う。小さければ速くなるかも", sHow: i % 2 ? "（例）音の大きさを変えて比べてみたら？" : "",
           ...(i % 4 === 1 ? {} : { tomo: "（例）母", tYosou: "（家族の予想の例）静かなほうが集中できると思う", tHow: "" }),
           kini: "（例）2人の予想がちがったのは、音の大きさを考えたかどうか\n先生は音楽を流して仕事する？" } });
+      if (i % 3 === 1) continue;
+      const s5 = i % 4 === 0 ? 3 : 5, h5 = ["アンケート", "実験・観察", "インタビュー", "文献・データ"][i % 4];
+      nt.push({ uid, lesson: "L05", step: s5, submitted: s5 === 5, updatedAt: new Date(Date.now() - (i % 8) * 60000),
+        data: { toi: "高校生でも、カフェ程度の音があると問題を速く解けるか？", yosou: "（予想の例）カフェくらいの音があると速く解けると思う", houhou: h5,
+          dare: s5 === 5 ? "（例）家族とクラスの友だち5人" : "", miru: "（例）同じ問題を解く時間", kuraberu: s5 === 5 ? "（例）無音のとき" : "",
+          ippo: s5 === 5 ? `2026-12-${20 + (i % 8)}` : "", itsu: "2027-01-10", tk1: 1, tk2: "（例）家族3人くらいでできるように、計画を小さくして。",
+          kaeta: s5 === 5 ? (i % 5 === 0 ? "なし" : "（例）相手をクラス全員から家族にした") : "" } });
+      if (s5 !== 5 || i % 5 === 0) continue;
+      nt.push({ uid, lesson: "R05", step: 0, submitted: i % 2 === 0, updatedAt: new Date(Date.now() - (i % 8) * 60000),
+        data: { next: `2026-12-${22 + (i % 8)}`, asked: `2026-12-${20 + (i % 8)}`, delay: i % 7 === 3 ? 2 : i % 3 === 0 ? 1 : 0,
+          yatta: "（例）12/26 家族3人に、無音と雑音で計算問題", wakatta: "（例）3人中2人は雑音のほうが速かった", kini: "（例）音の大きさで変わる？" } });
     }
     return [st, nt];
   }

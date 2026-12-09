@@ -60,8 +60,13 @@ await t("他人の R03 は読めない", () => assertFails(getDoc(doc(s1, "notes
 await t("自分の L04（第4回）を書ける", () => assertSucceeds(setDoc(doc(s1, "notes", S1.uid + "_L04"), note(S1, { lesson: "L04", data: { toi: "なんで？", houhou: "観察" } }))));
 await t("自分の R04（Quest 4）を書ける", () => assertSucceeds(setDoc(doc(s1, "notes", S1.uid + "_R04"), note(S1, { lesson: "R04", step: 0, data: { did: "やった", wakatta: "分かった", kini: "気になった" } }))));
 await t("他人の R04 は読めない", () => assertFails(getDoc(doc(s1, "notes", S2.uid + "_R04"))));
-await t("まだないステージ（R05）は書けない", () => assertFails(setDoc(doc(s1, "notes", S1.uid + "_R05"), note(S1, { lesson: "R05" }))));
-await t("まだない回（L05）は書けない", () => assertFails(setDoc(doc(s1, "notes", S1.uid + "_L05"), note(S1, { lesson: "L05" }))));
+await t("自分の L05（第5回）を書ける", () => assertSucceeds(setDoc(doc(s1, "notes", S1.uid + "_L05"), note(S1, { lesson: "L05", data: { houhou: "アンケート", ippo: "2026-12-26", kaeta: "相手を家族にした" } }))));
+await t("他人の L05 は読めない", () => assertFails(getDoc(doc(s1, "notes", S2.uid + "_L05"))));
+await t("自分の R05（冬休み）を書ける", () => assertSucceeds(setDoc(doc(s1, "notes", S1.uid + "_R05"), note(S1, { lesson: "R05", step: 0, data: { next: "2026-12-28", asked: "2026-12-26", delay: 1, wakatta: "分かった" } }))));
+await t("他人の R05 は読めない", () => assertFails(getDoc(doc(s1, "notes", S2.uid + "_R05"))));
+await t("ID と回がちがうノートは書けない（L05 の ID に R05）", () => assertFails(setDoc(doc(s1, "notes", S1.uid + "_L05"), note(S1, { lesson: "R05" }))));
+await t("まだないステージ（R06）は書けない", () => assertFails(setDoc(doc(s1, "notes", S1.uid + "_R06"), note(S1, { lesson: "R06" }))));
+await t("まだない回（L06）は書けない", () => assertFails(setDoc(doc(s1, "notes", S1.uid + "_L06"), note(S1, { lesson: "L06" }))));
 await t("まだない回（L99）は書けない", () => assertFails(setDoc(doc(s1, "notes", S1.uid + "_L99"), note(S1, { lesson: "L99" }))));
 await t("他人のノートは読めない", () => assertFails(getDoc(doc(s1, "notes", S2.uid + "_L01"))));
 // 問いの数（第4回の順位）
