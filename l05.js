@@ -104,7 +104,7 @@ function promptPlan(c) {
     "調べ方の基本は、次の4つです。\n" + HOUHOU.map(h => `・${h.name}：${h.when}`).join("\n") + "\n" +
     "この4つ以外に、この予想・仮説にもっと合う調べ方があれば、それを候補に入れてもかまいません（そのときは、4つより合う理由を一言）。\n" +
     "次の順で、1回に1つずつ進めてください。\n" +
-    "1. この予想・仮説を確かめるのに合いそうな調べ方を2つ選び、「A：〜」「B：〜」として出してください。それぞれ「予想が外れていたら分かるか」「高校1年生が冬休みに1人でできるか」を一言ずつそえてください。基本の4つのうち選ばなかったものは、外した理由を1行ずつ書いてください。最後に「AとB、どっちにする？ほかがよければそれも言ってね」と聞いてください。\n" +
+    "1. この予想・仮説を確かめるのに合いそうな調べ方を2つ選び、「A：〜」「B：〜」として出してください。それぞれ「予想が外れていたら分かるか」「高校1年生が冬休みに1人でできるか」「弱い点」を一言ずつそえてください。基本の4つのうち選ばなかったものは、外した理由を1行ずつ書いてください。最後に「AとB、どっちにする？ほかがよければそれも言ってね」と聞いてください。\n" +
     "2. 私が選んだら、インタビューのように1問ずつ聞いてください。質問は「だれに・何で調べる？」→「何を聞く・はかる・見る？」→「何と比べる？」→「いつまでにやる？（1月17日まで）」の順です。毎回、私の問いと予想に合わせた選択肢を4つ（ア〜エ）と「オ：その他（自分で書く）」を出して、選んでもらってください。\n" +
     "3. 全部決まったら、計画案を短くまとめてください（調べ方・だれに何で・何を見る・何と比べる・いつまでに・用意するもの）。\n" +
     "決まり：\n" +
@@ -113,6 +113,13 @@ function promptPlan(c) {
     "・冬休みに高校1年生が1人でできる大きさにする。\n" +
     "・危ないこと、人を傷つけたり迷惑をかけたりしそうなことがあれば、一言伝える。";
 }
+
+// お助けワード：AIの文とコピーのボタンの間に置く（対話中も左の窓に見えたまま。12/9 先生）
+const otasuke = esc => `
+  <div class="otasuke">
+    <p class="ot-head">お助けワード<small>AIとの会話で、こんなときに使おう（押すとコピー）</small></p>
+    ${CHUUMON.map(([when, t]) => `<div class="cm-row"><span>${when}</span><button type="button" class="ot-chip" data-copytext="${esc(t)}">${esc(t)}</button></div>`).join("")}
+  </div>`;
 
 // 新しいチャットのチェック役（12/9）：カードの中身を見せて、弱いところを3つ。冬休み前のことは別枠で1行（3つの枠を食わない）
 function promptReview(c) {
@@ -242,15 +249,11 @@ export const L05 = {
     if (i === 1) return `
       ${KOKOROE}
       <p>AIに<b>調べ方の候補を2つ</b>出してもらい、選んだら、<b>だれに・何を・何と比べる・いつまでに</b>を1つずつ決めていこう。AIが選択肢を出してくれます。</p>
-      ${promptBox(promptPlan(c), { first: true })}
-      <details class="fold tips" open><summary>AIに注文しよう（押すとコピー）</summary>
-        <div class="chuumon">${CHUUMON.map(([when, t]) => `<div class="cm-row"><span>${when}</span><button type="button" class="chip" data-copytext="${esc(t)}">${esc(t)}</button></div>`).join("")}</div>
-        <p class="hint">決めるのは自分。<b>「予想が外れていたら、それが分かる？」</b>で選ぼう。選択肢にないことは「その他」で書いてOK。</p>
-      </details>
+      ${promptBox(promptPlan(c), { first: true, mid: otasuke(esc) })}
       <details class="fold"><summary>4つの調べ方</summary>
         <div class="recap">${HOUHOU.map(h => `<div class="tc-row"><span>${h.name}</span><b>${h.when}</b></div>`).join("")}</div>
       </details>
-      <p class="hint">AIが計画案をまとめたら、次へ。</p>`;
+      <p class="hint">決めるのは自分。<b>「予想が外れていたら、それが分かる？」</b>で選ぼう。選択肢にないことは「その他」で書いてOK。AIが計画案をまとめたら、次へ。</p>`;
 
     if (i === 2) return cardStep(c);
 

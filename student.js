@@ -143,7 +143,8 @@ export function mountStudent({ be, user, app, asTeacher }) {
     </figure>`;
 
   // AIに送る文の箱。この回のチャットのURL（chatUrl）を最初に預かり、以後は「このチャットに戻る」で必ず同じチャットを開く
-  function promptBox(text, { first = false } = {}) {
+  // mid：AIの文とボタンの間に入れるもの（第5回のお助けワード。12/9 先生：流れ作業でコピーする生徒も、通り道なら目に入る）
+  function promptBox(text, { first = false, mid = "" } = {}) {
     promptOnScreen = true;
     const urlHere = ++promptCount === 1; // URLの欄は、この画面の1個目の箱にだけ（2か所あると迷うため）
     const need = cur.needChat ? `<b>URLを貼ると「次へ」が押せます。</b>` : "";
@@ -152,6 +153,7 @@ export function mountStudent({ be, user, app, asTeacher }) {
       <div class="prompt ${link ? "has-link" : ""}">
         <div class="prompt-head">AIに送る文（自動でできています）</div>
         <pre class="prompt-text">${escapeHtml(text)}</pre>
+        ${mid}
         ${first ? `<div class="if-nolink">${snapFirst("Gemini")}</div>` : ""}
         <div class="prompt-actions">
           <button class="btn" data-copy>コピーする</button>
