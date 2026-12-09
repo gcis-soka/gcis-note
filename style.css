@@ -678,3 +678,4 @@ input.date { width: auto; min-width: 12em; display: block; margin-top: 4px; }
 .w-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 @media (max-width: 640px) { .w-cols, .plancard .pc-two { grid-template-columns: 1fr; } }
 .btn[hidden], .bopt[hidden] { display: none; }
+.home-flash { background: #e7f3ea; border-radius: 12px; padding: 10px 16px; margin: 0 0 14px; }

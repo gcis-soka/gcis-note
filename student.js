@@ -250,7 +250,7 @@ export function mountStudent({ be, user, app, asTeacher }) {
     document.getElementById("edit")?.addEventListener("click", renderProfile);
   }
 
-  function renderHome() {
+  function renderHome(flash = "") {
     cur = null; atHome = true;
     // 地図：提出済みの回の次、または開いている回の位置を光らせる
     const at = Math.min(MAP.length - 1, Math.max(0, ...LESSONS.map(L =>
@@ -277,7 +277,7 @@ export function mountStudent({ be, user, app, asTeacher }) {
           <button class="btn ${state === "now" ? "primary" : state === "done" ? "ghost" : "ghost"}" data-open="${L.id}">${n.submitted ? "見なおす" : started ? "つづきから" : "はじめる"} →</button>
         </section>`;
     });
-    app.innerHTML = `
+    app.innerHTML = `${flash ? `<p class="okmsg home-flash">${escapeHtml(flash)}</p>` : ""}
       <section class="card hero">
         <p class="eyebrow">ゴール</p>
         <h2>1月に「もっと知りたい」と思える、自分の問いを持っている</h2>
@@ -498,7 +498,12 @@ export function mountStudent({ be, user, app, asTeacher }) {
     if (!go) return;
     const to = Number(go.dataset.go), n = note();
     if (to >= cur.steps.length) { // 提出
-      if (!n.submitted) { n.submitted = true; await saveNow(true); renderStep(cur.steps.length - 1); }
+      if (!n.submitted) {
+        n.submitted = true; await saveNow(true);
+        // 1画面だけのステージ（Quest）は、同じ画面に戻さずホームへ（12/9 先生：提出したのに同じ画面に戻ると、出せたか分かりにくい）
+        if (cur.steps.length === 1) { renderHome(`${stageLabel(cur)}を提出しました ✓　直すときは「見なおす」から開けます`); window.scrollTo(0, 0); }
+        else renderStep(cur.steps.length - 1);
+      }
       else { await saveNow(); renderHome(); }
       maybeUpdate();
       return;
