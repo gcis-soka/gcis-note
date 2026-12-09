@@ -726,3 +726,6 @@ input.date { width: auto; min-width: 12em; display: block; margin-top: 4px; }
 .nc-tip small { display: block; font-size: 13px; color: var(--sub); margin-top: 2px; }
 .nc-tip { background: #fff4cc; border: 2px solid var(--sun); border-radius: 12px; padding: 10px 14px; margin: 0 0 12px; font-weight: 700; }
 .nc-tip small { font-weight: 500; color: #6b5a2a; }
+.nc-tip { background: #1d2026; color: #fff; border: 0; border-radius: 14px; padding: 12px 16px; }
+.nc-tip b { color: #fff; }
+.nc-tip small { color: #c9ccd3; }
