@@ -2,17 +2,22 @@
 // 12/9 先生と相談（L05.md）：
 //   ・この回の中心は「どの調べ方なら、自分の予想・仮説を確かめられるか」を決めること
 //   ・AIに提案させてよい。困るのは言いなりになること → AIに自分で指示を出して確かめさせる・直させる（ツッコミ）を必ず通す
-//   ・流れ：ふりかえり → AIと計画（調べ方を2択 → インタビュー4択 → 計画案）→ ツッコミ2回（1回目は全員共通・2回目は穴うめで AI に直させる）
-//           → 計画カードを自分の言葉で＋「AIの案から変えたこと」→ 班で見せ合う（宣言。理由は出さない）→ 冬休みの進め方・提出
+//   ・流れ：ふりかえり → AIと計画（調べ方を2択 → インタビュー4択 → 計画案。注文の例つき）→ 計画カードを自分の言葉で
+//           → 新しいチャットでツッコませる（チェック役。1回目は全員共通・2回目は穴うめで直させる）→ カードを直す＋変えたこと
+//           → 班で見せ合う（宣言。理由は出さない）→ 冬休みの進め方・提出
+//   ・12/9 先生が試した：同じチャットでツッコむと、計画を作った AI は自分の案をかばい、問題点でなく「コツ」を返した。
+//     日付がないので「冬休み前（学校があるうち）に友だちに頼む」にも気づかない → チャットを分け、日付を入れ、冬休み前のことは別枠で1行聞く
 //   ・班の前は必須なし（空いた欄は赤い空白のまま見える）。提出に要るのは REQUIRED の欄
 //   ・文献だけの計画も可（「調べればわかる問い」かの点検は第6回の RQ で）。安全・倫理の欄は置かない（AIの依頼文で一言）
 //   ・一歩の日はカレンダーに入れる（その日に通知 → アプリを開くと「やれた？」：r05.js）。共通の中間提出はしない
 // data：seeded・toi・yosou（第4回から写して、直せる）・chatUrl・tk1（ツッコミ①を送った）・tk2（ツッコミ②の文）
 //       ・houhou（4つか「その他」）・houhouEtc（その他の調べ方）・dare・miru・kuraberu・itsu・youi・ippo（一歩の日 YYYY-MM-DD）・kaeta（AIの案から変えたこと）・seededOld
 // 旧版の第4回で計画まで出した生徒（11/13〜12/7）：houhou・nani・kuraberu・hitsuyou を下書きに入れ、序の口・冬休みの文は折りたたみで見せる
-import { quest } from "./common.js";
+import { quest, openGemini } from "./common.js";
 
 export const WINTER_START = "2026-12-14";
+// 冬休み 12/23〜1/7（1/8 始業式。12/9 先生）。12/22 までは学校で友だち・先生に会える
+const DATES = "今日は12月14日（月）の授業中です。冬休みは12月23日から1月7日まで（1月8日が始業式）で、12月22日までは学校で友だちや先生に会えます。";
 export const WINTER_END = "2027-01-17"; // 1/18 の第6回のはじめに班で見せ合う
 
 // 4つの調べ方と、どんな予想を確かめるのに強いか（スライドと同じ）
@@ -29,11 +34,18 @@ export const miruLabel = h => MIRU[h] || "何を見る（質問・聞くこと�
 // 旧版（第4回の5種類）→ 4種類
 const OLD_HOUHOU = { "文献・データ": "文献・データ", "アンケート": "アンケート", "インタビュー": "インタビュー", "観察": "実験・観察", "実験・制作": "実験・観察" };
 
-const REQUIRED = [["houhou", "調べ方"], ["dare", "だれに・何で"], ["miru", "何を見る"], ["kuraberu", "何と比べる"], ["ippo", "一歩の日"], ["kaeta", "AIの案から変えたこと"]];
+const REQUIRED = [["houhou", "調べ方"], ["dare", "だれに・何で"], ["miru", "何を見る"], ["kuraberu", "何と比べる"], ["ippo", "一歩の日"], ["kaeta", "AIの案やツッコミで変えたこと"]];
 
 const KOKOROE = `<div class="kokoroe"><b>AIは、ほめがちで、まちがえやすい。<br>だから、流されずに、食い下がろう。</b><small>AIが答えをコロッと変えたら、それも流されているサイン</small></div>`;
 
-const TSUKKOMI1 = "本当にこの計画で大丈夫？ 冬休みに高1の私が1人でやるとして、つまずきそうな所を3つ教えて。";
+// 注文の例（12/9 先生：AIに注文をつけられるように。使う場面を一言そえる）
+const CHUUMON = [
+  ["どれがいいか迷ったら", "どれが一番効果が高い？ 理由も教えて。"],
+  ["長くて読む気にならないときは", "もっと短く、パッと見で分かるようにして。"],
+  ["どの選択肢もピンとこないときは", "ほかの選択肢も出して。"],
+  ["2つで決めきれないときは", "それぞれの良い点と弱い点は？"],
+  ["言葉が難しいときは", "中学生にも分かる言葉で言いかえて。"]
+];
 const TSUKKOMI2 = [
   { label: "もっと簡単に", text: "＿＿くらいでできるように、計画を小さくして。" },
   { label: "やりたいことと違う", text: "本当は＿＿がやりたい。それに合わせて計画を直して。" },
@@ -87,7 +99,7 @@ function promptPlan(c) {
     .filter(([, y]) => String(y || "").trim())
     .map(([w, y, h]) => `・${w}の予想：${tail(y)}${String(h || "").trim() ? `／確かめ方：${tail(h)}` : ""}`);
   return "私は高校1年生です。探究の授業で、次の問いと予想・仮説を立てました。冬休みに自分で確かめる計画を、あなたと一緒に立てたいです。\n" +
-    `問い：${tail(d.toi) || "（問い）"}\n予想・仮説：${tail(d.yosou) || "（予想・仮説）"}\n` +
+    `問い：${tail(d.toi) || "（問い）"}\n予想・仮説：${tail(d.yosou) || "（予想・仮説）"}\n` + DATES + "\n" +
     (said.length ? `ほかの人にも予想を聞きました（名前は書きません）。\n${said.join("\n")}\n` : "") +
     "調べ方の基本は、次の4つです。\n" + HOUHOU.map(h => `・${h.name}：${h.when}`).join("\n") + "\n" +
     "この4つ以外に、この予想・仮説にもっと合う調べ方があれば、それを候補に入れてもかまいません（そのときは、4つより合う理由を一言）。\n" +
@@ -100,6 +112,19 @@ function promptPlan(c) {
     "・私が自分の考えを言ったら、それを大事にして進める。決めるのは私です。\n" +
     "・冬休みに高校1年生が1人でできる大きさにする。\n" +
     "・危ないこと、人を傷つけたり迷惑をかけたりしそうなことがあれば、一言伝える。";
+}
+
+// 新しいチャットのチェック役（12/9）：カードの中身を見せて、弱いところを3つ。冬休み前のことは別枠で1行（3つの枠を食わない）
+function promptReview(c) {
+  const d = c.d, v = k => tail(d[k]) || "（まだ書いていない）";
+  return "本当にこの計画で大丈夫？ 冬休みに高1の私が1人でやるとして、弱いところ（つまずきそうな所）を3つ教えて。\n" +
+    "私は高校1年生で、探究の授業で、冬休みに自分で確かめる計画を立てました。あなたはこの計画を初めて見るチェック役です。" + DATES + "\n" +
+    `問い：${v("toi")}\n予想・仮説：${v("yosou")}\n調べ方：${houhouText(d) || "（まだ書いていない）"}\nだれに・何で：${v("dare")}\n` +
+    `${miruLabel(d.houhou).replace(/（.*）$/, "")}：${v("miru")}\n何と比べる：${v("kuraberu")}\n一歩の日：${fmtDate(d.ippo) || "（まだ決めていない）"}\nいつまでに：${fmtDate(d.itsu) || "（まだ決めていない）"}\n用意するもの：${v("youi")}\n` +
+    "次の順で答えてください。\n" +
+    "1. 弱いところを3つ、大事な順に。それぞれ「どこが・なぜ困るか」を短く。ほめ言葉や前置きはいりません。危ないことや人に迷惑をかけそうなことがあれば、それも入れてください。計画は書き直さないでください。\n" +
+    "2. 最後に別枠で1行だけ：冬休みに入る前（学校があるうち）にやっておくと楽になることがあれば、一言。\n" +
+    "3. 「どこを直したい？」と聞いてください。私が直し方を頼んだら、その点だけ短く案を出してください。決めるのは私です。";
 }
 
 // ふりかえり（12/9 先生：いきなり読む量ではない → 問いと予想だけ。Quest 4 は折りたたみ。AIへの文には全部入る。今日やることは箇条書きのまま）
@@ -148,12 +173,14 @@ function oldPlanFold(c) {
 const dateInput = (key, val, min, max) =>
   `<input type="date" class="date" data-key="${key}" value="${val}" min="${min}" max="${max}">`;
 
-function cardStep(c) {
+function cardStep(c, final = false) {
   const { field, d, esc } = c;
   const h = String(d.houhou || "");
   const cal = calendarUrl(d.ippo, calendarTitle(d));
   return `
-    <p>AIと話して決めたことを、<b>自分の言葉で</b>書こう。AIの文をそのまま写さない。</p>
+    ${final
+      ? `<p>チェック役のAIに言われたことを見て、<b>直したいところを直そう</b>。直すかどうかを決めるのは自分。いちばん下に、変えたことを書こう。</p>`
+      : `<p>AIと話して決めたことを、<b>自分の言葉で</b>書こう。AIの文をそのまま写さない。空いている欄があってもOK。</p>`}
     ${field("toi", "確かめる問い（第4回から。直してOK）", { type: "line", qmark: true })}
     ${field("yosou", "予想・仮説", { rows: 2 })}
     <div class="field"><span class="label">調べ方</span>
@@ -165,13 +192,12 @@ function cardStep(c) {
     ${field("miru", miruLabel(h), { rows: 3 })}
     ${field("kuraberu", "何と比べる", { type: "line", hint: "自分の予想や、" + quest(4) + "で聞いた2人の予想と比べてもOK。できれば「AとB」で比べよう" })}
     <div class="row">
-      <label class="field"><span class="label">一歩の日（最初にやる日）</span><span class="hint">その日にカレンダーが知らせてくれます</span>${dateInput("ippo", esc(d.ippo || ""), WINTER_START, WINTER_END)}</label>
+      <label class="field"><span class="label">一歩の日（最初にやる日）</span><span class="hint">その日にカレンダーが知らせてくれます。学校があるうち（12/22まで）に始められると楽</span>${dateInput("ippo", esc(d.ippo || ""), WINTER_START, WINTER_END)}</label>
       <label class="field"><span class="label">いつまでに</span><span class="hint">1/17（日）まで</span>${dateInput("itsu", esc(d.itsu || ""), WINTER_START, WINTER_END)}</label>
     </div>
     <p data-cal-wrap ${cal ? "" : "hidden"}><a class="btn ghost small" data-cal target="_blank" rel="noopener" href="${esc(cal)}">📅 Googleカレンダーに入れる ↗</a> <span class="hint">学校のアカウントで開いて「保存」</span></p>
     ${field("youi", "用意するもの（なくてもOK）", { type: "line" })}
-    ${field("kaeta", "AIの案から変えたこと・やめたこと", { rows: 2, hint: "変えなかった人は、変えなかった理由" })}
-    ${oldPlanFold(c)}`;
+    ${final ? field("kaeta", "AIの案やツッコミで変えたこと・やめたこと", { rows: 2, hint: "変えなかった人は、変えなかった理由" }) : oldPlanFold(c)}`;
 }
 
 function missing(c) {
@@ -191,10 +217,11 @@ export const L05 = {
   steps: [
     { title: "ふりかえり", mins: 1 },
     { title: "AIと計画を立てる", mins: 10 },
-    { title: "AIにツッコむ（2回）", mins: 5 },
-    { title: "計画カードを書く", mins: 6 },
+    { title: "計画カードを書く", mins: 4 },
+    { title: "新しいチャットでツッコませる", mins: 6 },
+    { title: "計画カードを直す", mins: 3 },
     { title: "班で見せ合う", mins: 8 },
-    { title: "冬休みの進め方・提出", mins: 3 }
+    { title: "冬休みの進め方・提出", mins: 2 }
   ],
   geminiKey: "gcis_gemini_L05",
 
@@ -206,8 +233,8 @@ export const L05 = {
       <div class="share"><b>今日やること</b>
         <ol class="todo">
           <li><b>AIと計画を立てる</b>：どの調べ方なら、自分の予想・仮説を確かめられる？</li>
-          <li><b>AIにツッコむ</b>（2回）：AIの案を、自分で確かめさせる・直させる</li>
           <li><b>計画カードを書く</b>：自分の言葉で</li>
+          <li><b>新しいチャットでツッコませる</b>（2回）：弱いところを言わせて、直させる</li>
           <li><b>班で見せ合う</b>：「冬休みに、これをやってくる」</li>
         </ol>
       </div>`;
@@ -216,37 +243,37 @@ export const L05 = {
       ${KOKOROE}
       <p>AIに<b>調べ方の候補を2つ</b>出してもらい、選んだら、<b>だれに・何を・何と比べる・いつまでに</b>を1つずつ決めていこう。AIが選択肢を出してくれます。</p>
       ${promptBox(promptPlan(c), { first: true })}
-      <details class="fold tips" open><summary>選ぶときのコツ</summary>
-        <ul>
-          <li>決めるのは自分。<b>「予想が外れていたら、それが分かる？」</b>で選ぼう</li>
-          <li>選択肢にないことをやりたければ「その他」で、自分の考えを書いてOK</li>
-          <li>AIが選択肢の形をやめても大丈夫。そのまま話して決めよう</li>
-        </ul>
+      <details class="fold tips" open><summary>AIに注文しよう（押すとコピー）</summary>
+        <div class="chuumon">${CHUUMON.map(([when, t]) => `<div class="cm-row"><span>${when}</span><button type="button" class="chip" data-copytext="${esc(t)}">${esc(t)}</button></div>`).join("")}</div>
+        <p class="hint">決めるのは自分。<b>「予想が外れていたら、それが分かる？」</b>で選ぼう。選択肢にないことは「その他」で書いてOK。</p>
       </details>
       <details class="fold"><summary>4つの調べ方</summary>
         <div class="recap">${HOUHOU.map(h => `<div class="tc-row"><span>${h.name}</span><b>${h.when}</b></div>`).join("")}</div>
       </details>
       <p class="hint">AIが計画案をまとめたら、次へ。</p>`;
 
-    if (i === 2) return `
+    if (i === 2) return cardStep(c);
+
+    if (i === 3) return `
       ${KOKOROE}
-      <p class="step-lead"><b>① 全員：本当に大丈夫か、確かめさせる</b>　この文を、同じチャットに送ろう。</p>
+      <div class="share"><b>なぜ新しいチャット？</b><p>計画を作ったAIは、自分の案をかばいがち。初めて見るAIのほうが、弱いところを遠慮なく言ってくれる。</p></div>
+      <p class="step-lead"><b>① 全員：本当に大丈夫か、確かめさせる</b>　計画カードの中身が入っています。<b>新しいチャット</b>に送ろう。</p>
       <div class="prompt">
-        <div class="prompt-head">AIに送る文</div>
-        <pre class="prompt-text">${esc(TSUKKOMI1)}</pre>
-        <div class="prompt-actions"><button class="btn" data-copy>コピーする</button><button class="btn ghost" data-gemini>Geminiの窓に戻る ↗</button></div>
-        <p class="note" data-gemini-msg>さっきの<b>Geminiの同じチャット</b>に貼って送ろう。</p>
+        <div class="prompt-head">AIに送る文（自動でできています）</div>
+        <pre class="prompt-text">${esc(promptReview(c))}</pre>
+        <div class="prompt-actions"><button class="btn" data-copy>コピーする</button><button class="btn ghost" data-review-open>新しいチャットを開く ↗</button></div>
+        <p class="note">Geminiの<b>新しいチャット</b>に貼って送ろう（さっきのチャットとは別）。</p>
       </div>
       <p class="tk-done"><button type="button" class="bopt ${d.tk1 ? "on" : ""}" data-tk1>${d.tk1 ? "送った ✓" : "送ったら押す"}</button></p>
-      <p class="step-lead"><b>② AIに、AIの案を直させる</b>　型を選んで、＿＿を自分の言葉にして送ろう。自分で考えた文でもOK。</p>
+      <p class="step-lead"><b>② 弱いところを、AIに直させる</b>　型を選んで、＿＿を自分の言葉にして、同じ（新しい）チャットに送ろう。自分で考えた文でもOK。</p>
       ${field("tk2", "", { rows: 2, chips: TSUKKOMI2, placeholder: "型を押すと入ります" })}
       <p data-tk2-msg class="hint warn-text" hidden>＿＿のところを、自分の言葉にしよう</p>
       <p><button type="button" class="btn ghost small" data-copy-tk2>この文をコピーする</button></p>
       <p class="hint">AIの返事を見て、まだ気になるところがあれば、何回ツッコんでもOK。</p>`;
 
-    if (i === 3) return cardStep(c);
+    if (i === 4) return cardStep(c, true);
 
-    if (i === 4) return `
+    if (i === 5) return `
       <p>班で順番に、<b>「冬休みに、これをやってくる」</b>と宣言しよう（1人1分半）。</p>
       <div class="share">
         <ol class="todo">
@@ -259,7 +286,7 @@ export const L05 = {
       <div data-bigcard>${planCardHtml(d, esc, { big: true })}</div>
       <p class="hint">赤いところは、まだ書いていない欄です。班のあとに書き足せます。</p>`;
 
-    // i === 5：冬休みの進め方・提出
+    // i === 6：冬休みの進め方・提出
     const miss = missing(c);
     return `
       ${planCardHtml(d, esc)}
@@ -277,13 +304,13 @@ export const L05 = {
   },
 
   canNext(i, c) {
-    if (i === 2) return !!(c.d.tk1 && c.v("tk2") && !c.v("tk2").includes("＿＿"));
-    if (i === 5) return missing(c).length === 0;
+    if (i === 3) return !!(c.d.tk1 && c.v("tk2") && !c.v("tk2").includes("＿＿"));
+    if (i === 6) return missing(c).length === 0;
     return true;
   },
   need(i, c) {
-    if (i === 2) return [!c.d.tk1 && "①を送ったしるし", (!c.v("tk2") || c.v("tk2").includes("＿＿")) && "②のツッコミ"].filter(Boolean);
-    if (i === 5) return missing(c);
+    if (i === 3) return [!c.d.tk1 && "①を送ったしるし", (!c.v("tk2") || c.v("tk2").includes("＿＿")) && "②のツッコミ"].filter(Boolean);
+    if (i === 6) return missing(c);
     return [];
   },
   onInput(el, c) {
@@ -311,6 +338,16 @@ export const L05 = {
       setTimeout(() => { cp.textContent = "この文をコピーする"; }, 2500);
       return true;
     }
+    const ct = t.closest("[data-copytext]");
+    if (ct) {
+      const text = ct.dataset.copytext;
+      (navigator.clipboard?.writeText(text) || Promise.reject()).catch(() => {
+        const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove();
+      });
+      const was = ct.textContent; ct.textContent = "コピーしました ✓"; setTimeout(() => { ct.textContent = was; }, 1500);
+      return true;
+    }
+    if (t.closest("[data-review-open]")) { openGemini({ force: true, key: "gcis_gemini_L05_review" }); return true; }
     if (t.closest("[data-fullscreen]")) {
       const el = c.app.querySelector("[data-bigcard]");
       el?.requestFullscreen?.().catch(() => {});
