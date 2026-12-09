@@ -729,3 +729,7 @@ input.date { width: auto; min-width: 12em; display: block; margin-top: 4px; }
 .nc-tip { background: #1d2026; color: #fff; border: 0; border-radius: 14px; padding: 12px 16px; }
 .nc-tip b { color: #fff; }
 .nc-tip small { color: #c9ccd3; }
+.kumitate .km-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; margin: 10px 0 6px; }
+.kumitate .km { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; display: grid; gap: 2px; }
+.kumitate .km b { font-size: 14.5px; color: var(--accent); }
+.kumitate .km span { font-size: 13.5px; color: var(--sub); line-height: 1.5; }
