@@ -347,14 +347,15 @@ const VIEWS = {
       const d = r.note?.data || {};
       return `
         ${planCardHtml(d, esc)}
+        <div class="tc-row"><span>AIがまとめた計画案（貼ったもの）</span><b>${br(d.aian) || "—"}</b></div>
         ${item(d, "kaeta", "AIの案やツッコミで変えたこと・やめたこと")}
         <div class="tc-row"><span>ツッコミ</span><b>①${d.tk1 ? "送った" : "—"}<br>②${br(d.tk2) || "—"}</b></div>
         ${item(d, "youi", "用意するもの")}`;
     },
-    csvHead: ["確かめる問い", "予想・仮説", "調べ方", "その他の調べ方", "だれに・何で", "何を見る", "何と比べる", "一歩の日", "いつまでに", "用意するもの", "AIの案から変えたこと", "ツッコミ①", "ツッコミ②"],
+    csvHead: ["確かめる問い", "予想・仮説", "調べ方", "その他の調べ方", "だれに・何で", "何を見る", "何と比べる", "一歩の日", "いつまでに", "用意するもの", "AIの案やツッコミで変えたこと", "①②を送った", "ツッコミ②", "AIの計画案"],
     csvRow: r => {
       const d = r.note?.data || {};
-      return [d.toi, d.yosou, d.houhou, d.houhouEtc, d.dare, d.miru, d.kuraberu, d.ippo, d.itsu, d.youi, d.kaeta, d.tk1 ? "送った" : "", d.tk2];
+      return [d.toi, d.yosou, d.houhou, d.houhouEtc, d.dare, d.miru, d.kuraberu, d.ippo, d.itsu, d.youi, d.kaeta, d.tk1 ? "送った" : "", d.tk2, d.aian];
     }
   },
   R05: {

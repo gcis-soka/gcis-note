@@ -144,8 +144,21 @@ export function mountStudent({ be, user, app, asTeacher }) {
 
   // AIに送る文の箱。この回のチャットのURL（chatUrl）を最初に預かり、以後は「このチャットに戻る」で必ず同じチャットを開く
   // mid：AIの文とボタンの間に入れるもの（第5回のお助けワード。12/9 先生：流れ作業でコピーする生徒も、通り道なら目に入る）
-  function promptBox(text, { first = false, mid = "" } = {}) {
+  // noUrl：チャットのURLを預からない（第5回：計画案をアプリに貼るので、戻る必要がない。図と欄を出さず画面を短く）
+  function promptBox(text, { first = false, mid = "", noUrl = false } = {}) {
     promptOnScreen = true;
+    if (noUrl) return `
+      <div class="prompt">
+        <div class="prompt-head">AIに送る文（自動でできています）</div>
+        <pre class="prompt-text">${escapeHtml(text)}</pre>
+        ${mid}
+        ${first ? snapFirst("Gemini") : ""}
+        <div class="prompt-actions">
+          <button class="btn" data-copy>コピーする</button>
+          <button class="btn ghost" data-gemini>${first ? "Geminiを右半分に開く ↗" : "Geminiの窓に戻る ↗"}</button>
+        </div>
+        <p class="note" data-gemini-msg>開いたGeminiに貼って送ろう。</p>
+      </div>`;
     const urlHere = ++promptCount === 1; // URLの欄は、この画面の1個目の箱にだけ（2か所あると迷うため）
     const need = cur.needChat ? `<b>URLを貼ると「次へ」が押せます。</b>` : "";
     const link = chatUrlOf(note().data.chatUrl), keys = snapKeys();
@@ -388,6 +401,7 @@ export function mountStudent({ be, user, app, asTeacher }) {
     let msg = "";
     if (!canGo(n.step, c)) {
       if (cur.needChat && promptOnScreen && !chatUrlOf(n.data.chatUrl)) msg = "この回のチャットのURLが貼れたら、次へ進もう";
+      else if (cur.needMsg?.(n.step, c)) msg = escapeHtml(cur.needMsg(n.step, c)); // 文をまるごと決めたいとき（第5回「貼れたら」）
       else {
         const miss = cur.need?.(n.step, c) || [];
         if (miss.length) msg = `${miss.map(m => escapeHtml(m)).join("と")}が書けたら、次へ進もう`;

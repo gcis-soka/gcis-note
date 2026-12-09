@@ -11,7 +11,7 @@
 //   ・班の前は必須なし（空いた欄は赤い空白のまま見える）。提出に要るのは REQUIRED の欄
 //   ・文献だけの計画も可（「調べればわかる問い」かの点検は第6回の RQ で）。安全・倫理の欄は置かない（AIの依頼文で一言）
 //   ・一歩の日はカレンダーに入れる（その日に通知 → アプリを開くと「やれた？」：r05.js）。共通の中間提出はしない
-// data：seeded・toi・yosou（第4回から写して、直せる）・chatUrl・tk1（ツッコミ①を送った）・tk2（ツッコミ②の文）
+// data：seeded・toi・yosou（第4回から写して、直せる）・chatUrl・aian（AIがまとめた計画案。12/9 先生：貼れたら次へ＝チェックポイント。チェック役の依頼文に入る）・tk1（①②を送った）・tk2（ツッコミ②の文）
 //       ・houhou（4つか「その他」）・houhouEtc（その他の調べ方）・dare・miru・kuraberu・itsu・youi・ippo（一歩の日 YYYY-MM-DD）・kaeta（AIの案から変えたこと）・seededOld
 // 旧版の第4回で計画まで出した生徒（11/13〜12/7）：houhou・nani・kuraberu・hitsuyou を下書きに入れ、序の口・冬休みの文は折りたたみで見せる
 import { quest, openGemini } from "./common.js";
@@ -131,15 +131,20 @@ const otasuke = esc => `
 // 新しいチャットのチェック役（12/9）：カードの中身を見せて、弱いところを3つ。冬休み前のことは別枠で1行（3つの枠を食わない）
 function promptReview(c) {
   const d = c.d;
-  return "【ここまでが私の計画です】\n" +
-    "本当にこの計画で大丈夫？ 冬休みに高1の私が1人でやるとして、弱いところ（つまずきそうな所）を3つ教えて。\n" +
-    "私は高校1年生で、探究の授業で、冬休みに自分で確かめる上の計画を立てました。あなたはこの計画を初めて見るチェック役です。" + DATES + "\n" +
+  return "本当にこの計画で大丈夫？ 冬休みに高1の私が1人でやるとして、弱いところ（つまずきそうな所）を3つ教えて。\n" +
+    "私は高校1年生で、探究の授業で、冬休みに自分で確かめる計画を立てました。あなたはこの計画を初めて見るチェック役です。" + DATES + "\n" +
     `問い：${tail(d.toi) || "（問い）"}\n予想・仮説：${tail(d.yosou) || "（予想・仮説）"}\n` +
+    `【計画】\n${String(d.aian || "").trim() || "（計画案がまだ貼られていません）"}\n` +
     "次の順で答えてください。\n" +
     "1. 弱いところを3つ、大事な順に。それぞれ「どこが・なぜ困るか」を短く。ほめ言葉や前置きはいりません。危ないことや人に迷惑をかけそうなことがあれば、それも入れてください。計画は書き直さないでください。\n" +
     "2. 最後に別枠で1行だけ：冬休みに入る前（学校があるうち）にやっておくと楽になることがあれば、一言。\n" +
     "3. 「どこを直したい？」と聞いてください。私が直し方を頼んだら、その点だけ短く案を出してください。決めるのは私です。";
 }
+
+// 画面の型（12/9 先生：何をやるか → なぜ → やり方 → チェックポイント の順。何ができたら次へ進めるかを見せる）
+const goal = (what, why = "") => `<p class="goal">${what}</p>${why ? `<p class="goal-why">${why}</p>` : ""}`;
+const cp = (title, inner) => `<div class="cp"><p class="cp-head">✅ チェックポイント<span>${title}</span></p>${inner}</div>`;
+const AIAN_MIN = 20;
 
 // ふりかえり（12/9 先生：いきなり読む量ではない → 問いと予想だけ。Quest 4 は折りたたみ。AIへの文には全部入る。今日やることは箇条書きのまま）
 function recapHtml(c) {
@@ -192,7 +197,8 @@ function cardStep(c) {
   const h = String(d.houhou || "");
   const cal = calendarUrl(d.ippo, calendarTitle(d));
   return `
-    <p>ツッコミを受けて、<b>自分で決めた計画</b>を書こう。AIの文をそのまま写さず、<b>自分の言葉で</b>。空いている欄があってもOK。いちばん下に、変えたことも書こう。</p>
+    ${goal("自分で決めた計画を、カードに書こう", "AIの案とツッコミを見て、最後に決めるのは自分。自分の言葉で書いた計画なら、班でも自分の計画として話せる。空いている欄があってもOK。")}
+    ${String(d.aian || "").trim() ? `<details class="memo-fold"><summary>AIがまとめた計画案<span class="hint">（見ながら書いてOK。写さない）</span></summary><div class="recap aian">${esc(d.aian).replace(/\n/g, "<br>")}</div></details>` : ""}
     ${field("toi", "確かめる問い（第4回から。直してOK）", { type: "line", qmark: true })}
     ${field("yosou", "予想・仮説", { rows: 2 })}
     <div class="field"><span class="label">調べ方</span>
@@ -209,8 +215,8 @@ function cardStep(c) {
     </div>
     <p data-cal-wrap ${cal ? "" : "hidden"}><a class="btn ghost small" data-cal target="_blank" rel="noopener" href="${esc(cal)}">📅 Googleカレンダーに入れる ↗</a> <span class="hint">学校のアカウントで開いて「保存」</span></p>
     ${field("youi", "用意するもの（なくてもOK）", { type: "line" })}
-    ${field("kaeta", "AIの案やツッコミで変えたこと・やめたこと", { rows: 2, hint: "変えなかった人は、変えなかった理由" })}
-    ${oldPlanFold(c)}`;
+    ${oldPlanFold(c)}
+    ${cp("AIの案やツッコミで、変えたことを書けたら次へ", field("kaeta", "AIの案やツッコミで変えたこと・やめたこと", { rows: 2, hint: "変えなかった人は、変えなかった理由" }))}`;
 }
 
 function missing(c) {
@@ -252,39 +258,39 @@ export const L05 = {
       </div>`;
 
     if (i === 1) return `
+      ${goal("AIと話して、冬休みの計画案を作ろう", "AIが調べ方の候補を2つ出し、選択肢を出しながら1つずつ聞いてくれます。決めるのは自分。<b>「予想が外れていたら、それが分かる？」</b>で選ぼう。選択肢にないことは「その他」で書いてOK。")}
       ${KOKOROE}
-      <p>AIに<b>調べ方の候補を2つ</b>出してもらい、選んだら、<b>だれに・何を・何と比べる・いつまでに</b>を1つずつ決めていこう。AIが選択肢を出してくれます。</p>
-      ${promptBox(promptPlan(c), { first: true, mid: otasuke(esc) })}
+      ${promptBox(promptPlan(c), { first: true, mid: otasuke(esc), noUrl: true })}
       <details class="fold"><summary>4つの調べ方</summary>
         <div class="recap">${HOUHOU.map(h => `<div class="tc-row"><span>${h.name}</span><b>${h.when}</b></div>`).join("")}</div>
       </details>
-      <p class="hint">決めるのは自分。<b>「予想が外れていたら、それが分かる？」</b>で選ぼう。選択肢にないことは「その他」で書いてOK。AIが計画案をまとめたら、次へ。</p>`;
+      ${cp("AIが計画案をまとめたら、コピーしてここに貼ろう", field("aian", "AIがまとめた計画案", { rows: 5, placeholder: "AIの返事の下のコピーのボタン → ここをクリックして Ctrl＋V" }))}`;
 
     if (i === 2) return `
-      ${KOKOROE}
-      <div class="share"><b>なぜ新しいチャット？</b><p>計画を作ったAIは、自分の案をかばいがち。初めて見るAIのほうが、弱いところを遠慮なく言ってくれる。</p></div>
-      <p class="step-lead"><b>① 全員：本当に大丈夫か、確かめさせる</b></p>
-      <ol class="todo rv-steps">
-        <li>さっきのチャットで、AIがまとめた<b>計画案をコピー</b>する（返事の下のコピーのボタン）</li>
-        <li>「<b>新しいチャットを開く</b>」を押して、計画案を<b>貼る</b>（まだ送らない）</li>
-        <li>下の文を<b>コピー</b>して、計画案の<b>すぐ下に貼って</b>送る</li>
+      ${goal("その計画案を、別のAIにチェックさせて、直させよう", "なぜ新しいチャット？　計画を作ったAIは、自分の案をかばいがち。初めて見るAIのほうが、弱いところを遠慮なく言ってくれる。")}
+      <p class="step-lead"><b>① 弱いところを言わせる</b>（全員）</p>
+      <ol class="todo">
+        <li>「<b>コピーする</b>」を押す（さっきの計画案は、もう入っています）</li>
+        <li>「<b>新しいチャットを開く</b>」を押して、貼って送る</li>
       </ol>
       <div class="prompt">
-        <div class="prompt-head">計画案の下に貼る文</div>
+        <div class="prompt-head">新しいチャットに送る文</div>
         <pre class="prompt-text">${esc(promptReview(c))}</pre>
         <div class="prompt-actions"><button class="btn" data-copy>コピーする</button><button class="btn ghost" data-review-open>新しいチャットを開く ↗</button></div>
       </div>
-      <p class="tk-done"><button type="button" class="bopt ${d.tk1 ? "on" : ""}" data-tk1>${d.tk1 ? "送った ✓" : "送ったら押す"}</button></p>
-      <p class="step-lead"><b>② 弱いところを、AIに直させる</b>　型を選んで、＿＿を自分の言葉にして、同じ（新しい）チャットに送ろう。自分で考えた文でもOK。</p>
+      <p class="step-lead"><b>② 弱いところを、AIに直させる</b></p>
+      ${KOKOROE}
+      <p>AIの返事を読んで、直したいところを1つ選ぼう。型を押して、＿＿を自分の言葉にして、同じチャットに送ろう。自分で考えた文でもOK。</p>
       ${field("tk2", "", { rows: 2, chips: TSUKKOMI2, placeholder: "型を押すと入ります" })}
       <p data-tk2-msg class="hint warn-text" hidden>＿＿のところを、自分の言葉にしよう</p>
       <p><button type="button" class="btn ghost small" data-copy-tk2>この文をコピーする</button></p>
-      <p class="hint">AIの返事を見て、まだ気になるところがあれば、何回ツッコんでもOK。</p>`;
+      <p class="hint">まだ気になるところがあれば、何回ツッコんでもOK。</p>
+      ${cp("①と②を送ったら、押して次へ", `<button type="button" class="bopt ${d.tk1 ? "on" : ""}" data-tk1>${d.tk1 ? "①と②を送った ✓" : "①と②を送った"}</button>`)}`;
 
     if (i === 3) return cardStep(c);
 
     if (i === 4) return `
-      <p>班で順番に、<b>「冬休みに、これをやってくる」</b>と宣言しよう（1人1分半）。</p>
+      ${goal("班で「冬休みに、これをやってくる」と宣言しよう", "人に言っておくと、やりきりやすくなる。1人1分半。")}
       <div class="share">
         <ol class="todo">
           <li>カードを見せて、問い・予想・何をやるかを話す</li>
@@ -299,6 +305,7 @@ export const L05 = {
     // i === 5：冬休みの進め方・提出
     const miss = missing(c);
     return `
+      ${goal("冬休みの進め方を確かめて、提出しよう")}
       ${planCardHtml(d, esc)}
       ${miss.length && !c.submitted ? `<p class="warn-text">まだ書いていない欄：${miss.map(esc).join("・")}（「← もどる」で書き足そう）</p>` : ""}
       <div class="share"><b>冬休みの進め方</b>
@@ -314,12 +321,21 @@ export const L05 = {
   },
 
   canNext(i, c) {
+    if (i === 1) return c.v("aian").length >= AIAN_MIN;
+    if (i === 3) return !!c.v("kaeta");
     if (i === 2) return !!(c.d.tk1 && c.v("tk2") && !c.v("tk2").includes("＿＿"));
     if (i === 5) return missing(c).length === 0;
     return true;
   },
+  needMsg(i, c) {
+    if (i === 1) return "AIがまとめた計画案を貼れたら、次へ進もう";
+    if (i === 2) return !c.v("tk2") || c.v("tk2").includes("＿＿") ? "②の文が書けたら、次へ進もう" : "①と②を送ったら「①と②を送った」を押して、次へ進もう";
+    if (i === 3) return "変えたことが書けたら、次へ進もう";
+    return "";
+  },
   need(i, c) {
-    if (i === 2) return [!c.d.tk1 && "①を送ったしるし", (!c.v("tk2") || c.v("tk2").includes("＿＿")) && "②のツッコミ"].filter(Boolean);
+    if (i === 3) return ["変えたこと"];
+    if (i === 2) return [(!c.v("tk2") || c.v("tk2").includes("＿＿")) && "②のツッコミ", !c.d.tk1 && "「①と②を送った」"].filter(Boolean);
     if (i === 5) return missing(c);
     return [];
   },
