@@ -141,6 +141,34 @@ function promptReview(c) {
     "3. 「どこを直したい？」と聞いてください。私が直し方を頼んだら、その点だけ短く案を出してください。決めるのは私です。";
 }
 
+// Gemini の返事の下のコピーのボタン（12/9 先生：アイコンの並びを絵で見せ、どれを押すか分かるように）
+const COPY_HOWTO = `
+  <figure class="copyhowto" aria-label="Geminiの返事のいちばん下にある、四角が2つ重なったボタンを押す">
+    <svg viewBox="0 0 520 132" role="img" xmlns="http://www.w3.org/2000/svg">
+      <rect x="1" y="1" width="518" height="130" rx="12" fill="#fff" stroke="#d6dae2"/>
+      <text x="22" y="30" font-size="13" fill="#5f6673">…この計画で進められそうですか？</text>
+      <g fill="none" stroke="#444a55" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <!-- いいね -->
+        <path d="M30 66h4v12h-4z"/><path d="M34 67l4-8c1.5-2 4-1 4 1l-1 5h6c1.6 0 2.6 1.4 2.2 2.8l-2.4 8.4c-.3 1-1.2 1.8-2.3 1.8H34"/>
+        <!-- よくない -->
+        <g transform="translate(76 139) scale(1 -1)"><path d="M0 66h4v12h-4z"/><path d="M4 67l4-8c1.5-2 4-1 4 1l-1 5h6c1.6 0 2.6 1.4 2.2 2.8l-2.4 8.4c-.3 1-1.2 1.8-2.3 1.8H4"/></g>
+        <!-- やり直し -->
+        <path d="M136 64a9 9 0 1 0 2.5 7.5"/><path d="M137 58v7h-7"/>
+        <!-- 共有 -->
+        <path d="M178 66v10h16V66"/><path d="M186 70V56"/><path d="M181 61l5-5 5 5"/>
+        <!-- コピー -->
+        <rect x="233" y="58" width="12" height="14" rx="2.5"/><path d="M229 66v-9.5c0-1.4 1.1-2.5 2.5-2.5H240"/>
+        <!-- その他 -->
+        <circle cx="282" cy="66" r="1" fill="#444a55"/><circle cx="288" cy="66" r="1" fill="#444a55"/><circle cx="294" cy="66" r="1" fill="#444a55"/>
+      </g>
+      <circle cx="237" cy="64" r="17" fill="none" stroke="#d93025" stroke-width="3"/>
+      <path d="M262 104 L248 82" stroke="#d93025" stroke-width="3" fill="none"/>
+      <path d="M244 75 L254 81 L245 87 Z" fill="#d93025"/>
+      <text x="268" y="112" font-size="16" font-weight="700" fill="#d93025">これを押すとコピー</text>
+    </svg>
+    <figcaption>計画案の<b>返事のいちばん下</b>にある、<b>四角が2つ重なったボタン</b>を押す → 下の欄をクリックして <span class="nw"><kbd>Ctrl</kbd>＋<kbd>V</kbd></span></figcaption>
+  </figure>`;
+
 // 画面の型（12/9 先生：何をやるか → なぜ → やり方 → チェックポイント の順。何ができたら次へ進めるかを見せる）
 const goal = (what, why = "") => `<p class="goal">${what}</p>${why ? `<p class="goal-why">${why}</p>` : ""}`;
 const cp = (title, inner) => `<div class="cp"><p class="cp-head">✅ チェックポイント<span>${title}</span></p>${inner}</div>`;
@@ -264,13 +292,13 @@ export const L05 = {
       <details class="fold"><summary>4つの調べ方</summary>
         <div class="recap">${HOUHOU.map(h => `<div class="tc-row"><span>${h.name}</span><b>${h.when}</b></div>`).join("")}</div>
       </details>
-      ${cp("AIが計画案をまとめたら、コピーしてここに貼ろう", field("aian", "AIがまとめた計画案", { rows: 5, placeholder: "AIの返事の下のコピーのボタン → ここをクリックして Ctrl＋V" }))}`;
+      ${cp("AIが計画案をまとめたら、コピーしてここに貼ろう", COPY_HOWTO + field("aian", "AIがまとめた計画案", { rows: 5, placeholder: "ここをクリックして Ctrl＋V" }))}`;
 
     if (i === 2) return `
       ${goal("その計画案を、別のAIにチェックさせて、直させよう", "なぜ新しいチャット？　計画を作ったAIは、自分の案をかばいがち。初めて見るAIのほうが、弱いところを遠慮なく言ってくれる。")}
       <p class="step-lead"><b>① 弱いところを言わせる</b>（全員）</p>
       <ol class="todo">
-        <li>「<b>コピーする</b>」を押す（さっきの計画案は、もう入っています）</li>
+        <li>「<b>コピーする</b>」を押す（さっき貼った計画案は、もう入っています）</li>
         <li>「<b>新しいチャットを開く</b>」を押して、貼って送る</li>
       </ol>
       <div class="prompt">
