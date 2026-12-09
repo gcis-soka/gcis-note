@@ -299,13 +299,14 @@ export const L05 = {
       ${cp("AIが計画案をまとめたら、コピーしてここに貼ろう", COPY_HOWTO + field("aian", "AIがまとめた計画案", { rows: 5, placeholder: "ここをクリックして Ctrl＋V" }))}`;
 
     if (i === 2) return `
-      ${goal("その計画案を、別のAIに見てもらって、もっと良くしよう", "なぜ新しいチャット？　計画を作ったAIは、自分の案をかばいがち。初めて見るAIのほうが、良くするポイントを遠慮なく言ってくれる。")}
+      ${goal("その計画案を、別のAIに見てもらって、もっと良くしよう")}
       <p class="step-lead"><b>① もっと良くするポイントを聞く</b>（全員）</p>
       <div class="newchat">
         <ol class="nc-steps">
           <li><span class="nc-n">1</span><span class="nc-t">下の緑のボタンを押す</span><small>文がコピーされて、Geminiの窓が<b>新しいチャット</b>に切りかわります</small></li>
           <li><span class="nc-n">2</span><span class="nc-t">新しいチャットで <span class="nw"><kbd>Ctrl</kbd>＋<kbd>V</kbd></span> → 送る</span><small>さっきの計画案は、もう文に入っています</small></li>
         </ol>
+        <p class="nc-tip">💡 AIの提案は、<b>別のチャットのAI</b>に見てもらうと、もっと良くなる！<small>計画を作ったAIは、自分の案をかばいがちだから</small></p>
         <button type="button" class="btn primary big nc-btn" data-review-go>コピーして、新しいチャットを開く ↗</button>
         <p class="nc-msg" data-review-msg hidden></p>
         <p class="nc-warn">⚠️ さっきのチャット（計画を作ったチャット）には<b>貼らない</b></p>
