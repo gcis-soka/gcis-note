@@ -138,7 +138,9 @@ function promptReview(c) {
     "次の順で答えてください。\n" +
     "1. 弱いところを3つ、大事な順に。それぞれ「どこが・なぜ困るか」を短く。ほめ言葉や前置きはいりません。危ないことや人に迷惑をかけそうなことがあれば、それも入れてください。計画は書き直さないでください。\n" +
     "2. 最後に別枠で1行だけ：冬休みに入る前（学校があるうち）にやっておくと楽になることがあれば、一言。\n" +
-    "3. 「どこを直したい？」と聞いてください。私が直し方を頼んだら、その点だけ短く案を出してください。決めるのは私です。";
+    "3. 「どこを直したい？」と聞いてください。私が直し方を頼んだら、その点だけ短く案を出してください。決めるのは私です。\n" +
+    // 12/9 先生：そのままのチャットに貼ってしまう生徒への安全網（同じチャットなら、AIは自分が計画を作ったと分かる）
+    "（もしこの会話の中で、あなた自身がこの計画を一緒に作っていたなら、1〜3はせずに「これは新しいチャットに貼り直してね。計画を作ったAIは自分の案をかばいがちなので」とだけ答えてください。）";
 }
 
 // Gemini の返事の下のコピーのボタン（12/9 先生：アイコンの並びを絵で見せ、どれを押すか分かるように）
@@ -297,15 +299,19 @@ export const L05 = {
     if (i === 2) return `
       ${goal("その計画案を、別のAIにチェックさせて、直させよう", "なぜ新しいチャット？　計画を作ったAIは、自分の案をかばいがち。初めて見るAIのほうが、弱いところを遠慮なく言ってくれる。")}
       <p class="step-lead"><b>① 弱いところを言わせる</b>（全員）</p>
-      <ol class="todo">
-        <li>「<b>コピーする</b>」を押す（さっき貼った計画案は、もう入っています）</li>
-        <li>「<b>新しいチャットを開く</b>」を押して、貼って送る</li>
-      </ol>
-      <div class="prompt">
-        <div class="prompt-head">新しいチャットに送る文</div>
-        <pre class="prompt-text">${esc(promptReview(c))}</pre>
-        <div class="prompt-actions"><button class="btn" data-copy>コピーする</button><button class="btn ghost" data-review-open>新しいチャットを開く ↗</button></div>
+      <div class="newchat">
+        <ol class="nc-steps">
+          <li><span class="nc-n">1</span><span class="nc-t">下の緑のボタンを押す</span><small>文がコピーされて、Geminiの窓が<b>新しいチャット</b>に切りかわります</small></li>
+          <li><span class="nc-n">2</span><span class="nc-t">新しいチャットで <span class="nw"><kbd>Ctrl</kbd>＋<kbd>V</kbd></span> → 送る</span><small>さっきの計画案は、もう文に入っています</small></li>
+        </ol>
+        <button type="button" class="btn primary big nc-btn" data-review-go>コピーして、新しいチャットを開く ↗</button>
+        <p class="nc-msg" data-review-msg hidden></p>
+        <p class="nc-warn">⚠️ さっきのチャット（計画を作ったチャット）には<b>貼らない</b></p>
       </div>
+      <details class="memo-fold"><summary>送る文を見る</summary>
+        <div class="prompt"><pre class="prompt-text">${esc(promptReview(c))}</pre>
+          <div class="prompt-actions"><button class="btn small" data-copy>コピーだけする</button></div></div>
+      </details>
       <p class="step-lead"><b>② 弱いところを、AIに直させる</b></p>
       ${KOKOROE}
       <p>AIの返事を読んで、直したいところを1つ選ぼう。型を押して、＿＿を自分の言葉にして、同じチャットに送ろう。自分で考えた文でもOK。</p>
@@ -404,6 +410,23 @@ export const L05 = {
       return true;
     }
     if (t.closest("[data-review-open]")) { openGemini({ force: true, key: "gcis_gemini_L05_review" }); return true; }
+    // コピーと「新しいチャットを開く」を1つのボタンに（12/9 先生：別々だと、同じチャットに貼ってしまう）
+    // 先にコピー（このページに焦点があるうちに、同期で）→ そのあとで窓を開く。開いた窓は新しいチャットに切りかわる
+    if (t.closest("[data-review-go]")) {
+      const text = promptReview(c);
+      let ok = false;
+      try { const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); ok = document.execCommand("copy"); ta.remove(); } catch { ok = false; }
+      if (!ok) navigator.clipboard?.writeText(text).catch(() => {});
+      const r = openGemini({ force: true, key: "gcis_gemini_L05_review" });
+      const m = c.app.querySelector("[data-review-msg]");
+      if (m) {
+        m.hidden = false;
+        m.innerHTML = r === "blocked"
+          ? "ポップアップが止められました。アドレスバー右の表示から、このサイトのポップアップを許可して、もう一度押そう。"
+          : "コピーしました ✓　Geminiの<b>新しいチャット</b>で <kbd>Ctrl</kbd>＋<kbd>V</kbd> → 送ろう。";
+      }
+      return true;
+    }
     if (t.closest("[data-fullscreen]")) {
       const el = c.app.querySelector("[data-bigcard]");
       el?.requestFullscreen?.().catch(() => {});
