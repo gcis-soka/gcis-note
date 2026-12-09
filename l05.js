@@ -99,19 +99,20 @@ function promptPlan(c) {
     "・危ないこと、人を傷つけたり迷惑をかけたりしそうなことがあれば、一言伝える。";
 }
 
+// ふりかえり（12/9 先生：いきなり読む量ではない → 問いと予想だけを大きく。Quest 4 は折りたたみ。AIへの文には全部入る）
 function recapHtml(c) {
   const L4 = c.prev("L04"), R4 = c.prev("R04"), esc = c.esc;
   const row = (label, t) => String(t || "").trim() ? `<div class="tc-row"><span>${label}</span><b>${esc(t).replace(/\n/g, "<br>")}</b></div>` : "";
-  const who = (w, y, h) => String(y || "").trim() ? `${esc(y)}${String(h || "").trim() ? `<br><small>確かめ方：${esc(h)}</small>` : ""}` : "";
-  const s = who(R4.sensei, R4.sYosou, R4.sHow), t = who(R4.tomo, R4.tYosou, R4.tHow);
+  const who = (y, h) => String(y || "").trim() ? `${esc(y)}${String(h || "").trim() ? `<br><small>確かめ方：${esc(h)}</small>` : ""}` : "";
+  const s = who(R4.sYosou, R4.sHow), t = who(R4.tYosou, R4.tHow);
   return `
     <div class="recap">
-      <div class="tc-row big"><span>選んだ問い（第4回）</span><b>${esc(L4.toi || "—")}</b></div>
+      <div class="tc-row big"><span>選んだ問い</span><b>${esc(L4.toi || "—")}</b></div>
       ${row("自分の予想・仮説", L4.yosou)}
-      ${s ? `<div class="tc-row"><span>${quest(4)}：学校の先生の予想</span><b>${s}</b></div>` : ""}
-      ${t ? `<div class="tc-row"><span>${quest(4)}：友だち・家族の予想</span><b>${t}</b></div>` : ""}
-      ${row(`${quest(4)}：気になったこと`, R4.kini)}
-    </div>`;
+    </div>
+    ${s || t ? `<details class="memo-fold"><summary>${quest(4)}で聞いた2人の予想<span class="hint">（AIへの文に入ります）</span></summary>
+      <div class="recap">${s ? `<div class="tc-row"><span>学校の先生</span><b>${s}</b></div>` : ""}${t ? `<div class="tc-row"><span>友だち・家族</span><b>${t}</b></div>` : ""}${row("気になったこと", R4.kini)}</div>
+    </details>` : ""}`;
 }
 
 // 最初に開いたとき：問いと予想を第4回から写す（直せる）。旧版の計画があれば下書きに入れる
@@ -193,14 +194,8 @@ export const L05 = {
     const { promptBox, field, d, esc } = c;
     if (i === 0) return `
       ${recapHtml(c)}
-      <div class="share"><b>今日やること</b>
-        <ol class="todo">
-          <li><b>AIと計画を立てる</b>：どの調べ方なら、自分の予想・仮説を確かめられる？</li>
-          <li><b>AIにツッコむ</b>（2回）：AIの案を、自分で確かめさせる・直させる</li>
-          <li><b>計画カードを書く</b>：自分の言葉で</li>
-          <li><b>班で見せ合う</b>：「冬休みに、これをやってくる」</li>
-        </ol>
-      </div>`;
+      <p class="q4-cap">今日やること</p>
+      <ol class="l5-flow"><li>AIと計画</li><li>AIにツッコむ</li><li>計画カード</li><li>班で宣言</li></ol>`;
 
     if (i === 1) return `
       ${KOKOROE}
