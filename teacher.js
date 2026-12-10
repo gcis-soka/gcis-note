@@ -329,7 +329,7 @@ const VIEWS = {
     // 12/9：AIと計画（2択→4択→計画案）→ 新しいチャットでツッコませる（2回）→ 計画カード（1回だけ）＋変えたこと → 班で見せ合う → 提出
     // 「変えたこと」が「なし」「AIのとおり」ばかりなら、流されている生徒が見える（12/9 先生と相談）
     stepNames: ["ふりかえり", "AIと計画", "ツッコませる", "計画カード", "班で見せ合う", "提出"],
-    head: ["調べ方", "だれに・何で", "何と比べる", "一歩の日", "AIの案から変えたこと"],
+    head: ["調べ方", "だれに・何で", "何と何を比べる", "一歩の日", "AIの計画から自分で変えたこと"],
     cells: r => {
       const d = r.note?.data || {};
       return [d.houhou ? `<span class="mchip">${esc(d.houhou)}</span>${d.houhou === "その他" && d.houhouEtc ? `<br><span class="hint">${esc(d.houhouEtc)}</span>` : ""}` : "", esc(d.dare || ""), esc(d.kuraberu || ""), esc(fmtDate(d.ippo)), br(d.kaeta)];
@@ -341,18 +341,18 @@ const VIEWS = {
       const by = h => ns.filter(r => (r.note.data || {}).houhou === h).length;
       const plain = ns.filter(r => /^(なし|ない|特になし|とくになし|AIのとおり|そのまま)?[。.]?$/.test(String(r.note.data?.kaeta || "").trim()) && r.note.submitted).length;
       return `<span class="hint">調べ方：</span>${["文献・データ", "アンケート", "インタビュー", "実験・観察", "その他"].map(h => `<span class="mchip">${h} <b>${by(h)}</b></span>`).join("")}` +
-        `<span class="hint">「AIの案から変えたこと」が「なし・そのまま」：</span><span class="mchip zero">${plain}人</span>`;
+        `<span class="hint">「AIの計画から自分で変えたこと」が「なし・そのまま」：</span><span class="mchip zero">${plain}人</span>`;
     },
     detail(r) {
       const d = r.note?.data || {};
       return `
         ${planCardHtml(d, esc)}
         <div class="tc-row"><span>AIがまとめた計画案（貼ったもの）</span><b>${br(d.aian) || "—"}</b></div>
-        ${item(d, "kaeta", "AIの案やツッコミで変えたこと・やめたこと")}
+        ${item(d, "kaeta", "AIの計画から、自分で変えたこと")}
         <div class="tc-row"><span>ツッコミ</span><b>①${d.tk1 ? "送った" : "—"}<br>②${br(d.tk2) || "—"}</b></div>
         ${item(d, "youi", "用意するもの")}`;
     },
-    csvHead: ["確かめる問い", "予想・仮説", "調べ方", "その他の調べ方", "だれに・何で", "何を見る", "何と比べる", "一歩の日", "いつまでに", "用意するもの", "AIの案やツッコミで変えたこと", "①②を送った", "ツッコミ②", "AIの計画案"],
+    csvHead: ["確かめる問い", "予想・仮説", "調べ方", "その他の調べ方", "だれに・何で", "何を見る", "何と何を比べる", "一歩の日", "いつまでに", "用意するもの", "AIの計画から自分で変えたこと", "①②を送った", "ツッコミ②", "AIの計画案"],
     csvRow: r => {
       const d = r.note?.data || {};
       return [d.toi, d.yosou, d.houhou, d.houhouEtc, d.dare, d.miru, d.kuraberu, d.ippo, d.itsu, d.youi, d.kaeta, d.tk1 ? "送った" : "", d.tk2, d.aian];

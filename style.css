@@ -737,3 +737,6 @@ input.date { width: auto; min-width: 12em; display: block; margin-top: 4px; }
 .kumitate .km-n { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 12px; }
 .kumitate .km > span { font-size: 13.5px; color: var(--sub); line-height: 1.5; }
 .kumitate .km-foot { margin: 10px 0 0; font-size: 13.5px; color: var(--sub); }
+/* 計画の骨子の欄は、書いた分だけ大きくなる（12/10 先生：「聞くこと」がスクロールになる） */
+textarea[data-key="miru"], textarea[data-key="aian"], textarea[data-key="kaeta"], textarea[data-key="kuraberu"] { field-sizing: content; max-height: 70vh; }
+textarea[data-key="miru"] { min-height: 12em; }
