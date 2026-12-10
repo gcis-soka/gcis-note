@@ -76,7 +76,8 @@ export function calendarUrl(date, title) {
 export const houhouText = d => d?.houhou === OTHER && String(d.houhouEtc || "").trim() ? tail(d.houhouEtc) : tail(d?.houhou);
 export const calendarTitle = d => `探究の一歩${houhouText(d) ? `：${houhouText(d)}` : ""}${d.dare ? `（${tail(d.dare).slice(0, 20)}）` : ""}`;
 
-// はじめての人へ：調べ方ごとの最低限のコツ（12/10 先生：はじめてでも困らないように。第5回の最後と冬休みの画面に出す）
+// はじめての人へ：調べ方ごとの最低限のコツ（12/10 先生：はじめてでも困らないように）
+//   出す場所：計画カードで調べ方を選んだすぐ下（質問の数・録音の準備などを計画に入れられる）と、冬休みの画面（やる直前）
 // 教科書 pp.74〜92（TEXT_CH3）を、高1が冬休みに1人でやる大きさに絞ったもの。色は強く出さない
 export const TIPS = {
   "インタビュー": [
@@ -302,6 +303,7 @@ function cardStep(c) {
         <button type="button" class="hh ${h === OTHER ? "on" : ""}" data-houhou="${OTHER}"><b>${OTHER}</b><span>4つ以外（AIと話して、もっと合う方法が見つかったとき）</span></button></div>
     </div>
     ${h === OTHER ? field("houhouEtc", "その他の調べ方", { type: "line" }) : ""}
+    ${tipsHtml(h, esc, { open: true })}
     ${field("dare", "だれに・何で", { type: "line", placeholder: "相手・材料・資料" })}
     ${field("miru", miruLabel(h), { rows: 3 })}
     ${field("kuraberu", "何と比べる", { type: "line", hint: "自分の予想や、" + quest(4) + "で聞いた2人の予想と比べてもOK。できれば「AとB」で比べよう" })}
@@ -419,7 +421,6 @@ export const L05 = {
         </ol>
       </div>
       ${d.ippo && !c.submitted ? `<p><a class="btn ghost small" target="_blank" rel="noopener" href="${esc(calendarUrl(d.ippo, calendarTitle(d)))}">📅 一歩の日をカレンダーに入れる ↗</a></p>` : ""}
-      ${tipsHtml(d.houhou, esc, { open: true })}
       ${c.submitted ? `<p class="okmsg">提出済み ✓　あとから直しても自動で保存されます。</p>` : ""}`;
   },
 
