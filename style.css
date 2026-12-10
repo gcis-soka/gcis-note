@@ -729,7 +729,11 @@ input.date { width: auto; min-width: 12em; display: block; margin-top: 4px; }
 .nc-tip { background: #1d2026; color: #fff; border: 0; border-radius: 14px; padding: 12px 16px; }
 .nc-tip b { color: #fff; }
 .nc-tip small { color: #c9ccd3; }
-.kumitate { margin: 4px 0 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
-.kumitate .km-cap { font-size: 13.5px; color: var(--sub); margin-right: 2px; }
-.kumitate .km { font-size: 13.5px; font-weight: 700; color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 2px 10px; }
-.kumitate small { flex-basis: 100%; font-size: 13px; color: var(--sub); }
+.kumitate { margin: 6px 0 16px; padding: 14px 16px 12px; border-radius: 14px; background: var(--bg); }
+.kumitate .km-cap { margin: 0 0 10px; font-size: 15px; }
+.kumitate .km-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+.kumitate .km { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; display: grid; gap: 3px; }
+.kumitate .km b { font-size: 15px; color: var(--accent); display: flex; align-items: center; gap: 6px; }
+.kumitate .km-n { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 12px; }
+.kumitate .km > span { font-size: 13.5px; color: var(--sub); line-height: 1.5; }
+.kumitate .km-foot { margin: 10px 0 0; font-size: 13.5px; color: var(--sub); }
