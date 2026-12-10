@@ -76,6 +76,52 @@ export function calendarUrl(date, title) {
 export const houhouText = d => d?.houhou === OTHER && String(d.houhouEtc || "").trim() ? tail(d.houhouEtc) : tail(d?.houhou);
 export const calendarTitle = d => `探究の一歩${houhouText(d) ? `：${houhouText(d)}` : ""}${d.dare ? `（${tail(d.dare).slice(0, 20)}）` : ""}`;
 
+// はじめての人へ：調べ方ごとの最低限のコツ（12/10 先生：はじめてでも困らないように。第5回の最後と冬休みの画面に出す）
+// 教科書 pp.74〜92（TEXT_CH3）を、高1が冬休みに1人でやる大きさに絞ったもの。色は強く出さない
+export const TIPS = {
+  "インタビュー": [
+    "はじめに「何のために・何分くらい・メモや録音をしてよいか」を伝えて、OKをもらう",
+    "10分なら、質問は3〜5個。いちばん聞きたいことを最初に",
+    "「はい・いいえ」で終わらない聞き方に（「どんなとき？」「それはなぜ？」）",
+    "「〇〇ですよね？」と、答えを誘わない",
+    "録音は必ず相手のOKをもらってから。メモも取り、その日のうちにまとめる。最後にお礼"
+  ],
+  "アンケート": [
+    "質問は5〜8問、答えるのに2〜3分まで",
+    "1つの質問で聞くのは1つだけ（「AとBはどう？」にしない）",
+    "選択肢は4段階くらい（「とても」〜「まったく」）。必要なら「わからない」も",
+    "はじめに「探究の授業で使うこと」「名前は集めないこと」を書く",
+    "配る前に、友だち1〜2人に試しに答えてもらう。家族など学校の外の人に送るときは、答えられるか先に確かめる"
+  ],
+  "実験・観察": [
+    "変えるのは1つだけ。ほかの条件はそろえる",
+    "比べる相手（何もしないとき・変える前）を必ず作る",
+    "1回だけでなく、できれば3回以上",
+    "その場で記録する（日時・条件・数字・写真）",
+    "予想と違う結果も、そのまま記録する。人に協力してもらうときは、先にOKをもらう"
+  ],
+  "文献・データ": [
+    "答えが書いてある1つを探すのではなく、数字や書かれ方を比べる（年ごと・地域ごと など）",
+    "国の調査（統計）は、e-Stat などの公式のページから",
+    "自分でグラフにしてみると、気づくことが増える",
+    "記事の見出しの言葉を数える、のような調べ方もある",
+    "見たものは「だれが・いつ・どこで」をメモ。RefNavi に登録"
+  ],
+  "その他": [
+    "その場で記録する（日時・条件・数字・写真）",
+    "人に協力してもらうときは、先に目的を伝えてOKをもらう",
+    "予想と違う結果も、そのまま記録する"
+  ]
+};
+export function tipsHtml(houhou, esc, { open = false } = {}) {
+  const t = TIPS[houhou];
+  if (!t) return "";
+  return `
+    <details class="fold tips" ${open ? "open" : ""}><summary>はじめての人へ：${esc(houhou === OTHER ? "調べるとき" : houhou)}のコツ</summary>
+      <ul>${t.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
+    </details>`;
+}
+
 // 計画カード（第5回の画面4・5、冬休み、教員画面の詳細で使う）。空いた欄は赤い空白
 export function planCardHtml(d, esc, { big = false } = {}) {
   const val = k => String(d?.[k] ?? "").trim();
@@ -373,6 +419,7 @@ export const L05 = {
         </ol>
       </div>
       ${d.ippo && !c.submitted ? `<p><a class="btn ghost small" target="_blank" rel="noopener" href="${esc(calendarUrl(d.ippo, calendarTitle(d)))}">📅 一歩の日をカレンダーに入れる ↗</a></p>` : ""}
+      ${tipsHtml(d.houhou, esc, { open: true })}
       ${c.submitted ? `<p class="okmsg">提出済み ✓　あとから直しても自動で保存されます。</p>` : ""}`;
   },
 

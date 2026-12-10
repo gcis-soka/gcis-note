@@ -6,7 +6,7 @@
 //   ・本当の締切は 1/18 のはじめの班（見せ合う）。延ばした回数は教員画面に出す（見るだけ）
 // data：next（次の一歩の日。最初は第5回の一歩の日）・asked（「やれた？」に答えた日）・mode（""/yatta/mada）・delay（まだ の回数）・zenbu（計画は全部やった）
 //       ・yatta・wakatta・kini・zure・kabe（困っていること）・chatUrl
-import { WINTER_END, planCardHtml, fmtDate, todayStr, calendarUrl, calendarTitle, miruLabel, houhouText } from "./l05.js";
+import { WINTER_END, planCardHtml, fmtDate, todayStr, calendarUrl, calendarTitle, miruLabel, houhouText, tipsHtml } from "./l05.js";
 
 const KABE = ["計画が大きすぎた", "相手がつかまらない・答えてくれない", "何から始めるか分からない", "やる気が出ない"];
 const tail = s => String(s || "").trim().replace(/[。．.、,，！!\s　]+$/u, "");
@@ -88,6 +88,7 @@ export const R05 = {
       ${top}
       ${planCardHtml({ ...L5, ippo: next || L5.ippo }, esc)}
       <p class="hint">計画を直すときは、ホームから第5回を開こう。</p>
+      ${tipsHtml(L5.houhou, esc, { open: !(d.yatta || d.wakatta) })}
       <h3 class="q4-h">記録<small>やるたびに書き足そう</small></h3>
       ${field("yatta", "やったこと（日付も）", { rows: 3, placeholder: "例：12/26 家族5人にアンケート" })}
       <div class="w-cols">
