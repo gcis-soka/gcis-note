@@ -8,7 +8,7 @@
 //   ・12/9 先生：計画案があるのにカードを打たせてから直させるのは、写すだけ＋二度手間（R14）→ カードはツッコミのあとに1回だけ
 //   ・12/9 先生が試した：同じチャットでツッコむと、計画を作った AI は自分の案をかばい、問題点でなく「コツ」を返した。
 //     日付がないので「冬休み前（学校があるうち）に友だちに頼む」にも気づかない → チャットを分け、日付を入れ、冬休み前のことは別枠で1行聞く
-//   ・班の前は必須なし（空いた欄は赤い空白のまま見える）。提出に要るのは REQUIRED の欄
+//   ・12/10 先生：計画カードは班の前に必須の欄（REQUIRED）をそろえる（計画案もツッコミも済んでいるので）。「いつまでに」「用意するもの」は任意
 //   ・文献だけの計画も可（「調べればわかる問い」かの点検は第6回の RQ で）。安全・倫理の欄は置かない（AIの依頼文で一言）
 //   ・一歩の日はカレンダーに入れる（その日に通知 → アプリを開くと「やれた？」：r05.js）。共通の中間提出はしない
 // data：seeded・toi・yosou（第4回から写して、直せる）・chatUrl・aian（AIがまとめた計画案。12/9 先生：貼れたら次へ＝チェックポイント。チェック役の依頼文に入る）・tk1（①②を送った）・tk2（ツッコミ②の文）
@@ -293,7 +293,7 @@ function cardStep(c) {
   const h = String(d.houhou || "");
   const cal = calendarUrl(d.ippo, calendarTitle(d));
   return `
-    ${goal("自分で決めた計画を、カードに書こう", "AIの案とツッコミを見て、最後に決めるのは自分。自分の言葉で書いた計画なら、班でも自分の計画として話せる。空いている欄があってもOK。")}
+    ${goal("自分で決めた計画を、カードに書こう", "AIの案とツッコミを見て、最後に決めるのは自分。自分の言葉で書いた計画なら、班でも自分の計画として話せる。「いつまでに」「用意するもの」以外は、全部書こう。")}
     ${String(d.aian || "").trim() ? `<details class="memo-fold"><summary>AIがまとめた計画案<span class="hint">（見ながら書いてOK。写さない）</span></summary><div class="recap aian">${esc(d.aian).replace(/\n/g, "<br>")}</div></details>` : ""}
     ${field("toi", "確かめる問い（第4回から。直してOK）", { type: "line", qmark: true })}
     ${field("yosou", "予想・仮説", { rows: 2 })}
@@ -312,7 +312,7 @@ function cardStep(c) {
     <p data-cal-wrap ${cal ? "" : "hidden"}><a class="btn ghost small" data-cal target="_blank" rel="noopener" href="${esc(cal)}">📅 Googleカレンダーに入れる ↗</a> <span class="hint">学校のアカウントで開いて「保存」</span></p>
     ${field("youi", "用意するもの（なくてもOK）", { type: "line" })}
     ${oldPlanFold(c)}
-    ${cp("AIの案やツッコミで、変えたことを書けたら次へ", field("kaeta", "AIの案やツッコミで変えたこと・やめたこと", { rows: 2, hint: "変えなかった人は、変えなかった理由" }))}`;
+    ${cp("全部の欄と、変えたことが書けたら次へ", field("kaeta", "AIの案やツッコミで変えたこと・やめたこと", { rows: 2, hint: "変えなかった人は、変えなかった理由" }))}`;
 }
 
 function missing(c) {
@@ -402,7 +402,7 @@ export const L05 = {
       </div>
       <p><button type="button" class="btn ghost small" data-fullscreen>カードを画面いっぱいに出す</button> <span class="hint">もどすときは Esc</span></p>
       <div data-bigcard>${planCardHtml(d, esc, { big: true })}</div>
-      <p class="hint">赤いところは、まだ書いていない欄です。班のあとに書き足せます。</p>`;
+      <p class="hint">班で言われて直したくなったら、「← もどる」で書き直せます。</p>`;
 
     // i === 5：冬休みの進め方・提出
     const miss = missing(c);
@@ -425,7 +425,7 @@ export const L05 = {
 
   canNext(i, c) {
     if (i === 1) return c.v("aian").length >= AIAN_MIN;
-    if (i === 3) return !!c.v("kaeta");
+    if (i === 3) return missing(c).length === 0; // 12/10 先生：計画案もツッコミも済んでいるので、班の前にそろえる
     if (i === 2) return !!(c.d.tk1 && c.v("tk2") && !c.v("tk2").includes("＿＿"));
     if (i === 5) return missing(c).length === 0;
     return true;
@@ -433,7 +433,7 @@ export const L05 = {
   needMsg(i, c) {
     if (i === 1) return "AIがまとめた計画案を貼れたら、次へ進もう";
     if (i === 2) return !c.v("tk2") || c.v("tk2").includes("＿＿") ? "②の文が書けたら、次へ進もう" : "①と②を送ったら「①と②を送った」を押して、次へ進もう";
-    if (i === 3) return "変えたことが書けたら、次へ進もう";
+    if (i === 3) { const m = missing(c); return m.length ? `${m.join("・")}が書けたら、次へ進もう` : ""; }
     return "";
   },
   need(i, c) {
