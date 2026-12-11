@@ -192,16 +192,17 @@ function promptPlan(c) {
     "・危ないこと、人を傷つけたり迷惑をかけたりしそうなことがあれば、一言伝える。";
 }
 
-// ② の型（12/11 先生：小さなチップだと押せると分かりにくく、どんな文が入るかも見えない → お助けワードと同じタイルで、文まで見せる）
+// ② の型（12/11 先生：小さなチップだと押せると分かりにくく、どんな文が入るかも見えない → お助けワードと同じタイルで、文まで見せる。
+//   右上の「入れる」では分からない → カードの下にボタン「↓ 下の欄に入れる」。押せるのはボタンだけ）
 const tsukkomiTiles = esc => `
   <div class="otasuke t2">
-    <div class="ot-head"><b>ツッコミの型</b><span>押すと、下の欄に入ります</span></div>
+    <div class="ot-head"><b>ツッコミの型</b><span>使いたい型の「下の欄に入れる」を押そう</span></div>
     <div class="ot-grid">${TSUKKOMI2.map(x => `
-      <button type="button" class="ot-tile" data-insert="${esc(x.text)}" data-target="tk2">
+      <div class="t2-tile">
         <span class="ot-when">${esc(x.label)}</span>
         <span class="ot-say">「${esc(x.text)}」</span>
-        <span class="ot-copy">入れる</span>
-      </button>`).join("")}
+        <button type="button" class="t2-in" data-insert="${esc(x.text)}" data-target="tk2">↓ 下の欄に入れる</button>
+      </div>`).join("")}
     </div>
   </div>`;
 
@@ -424,9 +425,9 @@ export const L05 = {
       </details>
       <p class="step-lead"><b>② 自分の計画に合わせて、AIに直させる</b></p>
       ${KOKOROE}
-      <p>AIが変えたところを1つずつ見て、採り入れるか決めよう。しっくりこないところは、下の型を押す → 欄に入った文の＿＿を自分の言葉にする → コピーして、同じチャットに送ろう。自分で考えた文でもOK。</p>
+      <p>AIが変えたところを1つずつ見て、採り入れるか決めよう。しっくりこないところは、下の型の「下の欄に入れる」を押す → 入った文の＿＿を自分の言葉にする → コピーして、同じチャットに送ろう。自分で考えた文でもOK。</p>
       ${tsukkomiTiles(esc)}
-      ${field("tk2", "AIに送る文", { rows: 2, placeholder: "上の型を押すと、ここに入ります（自分で書いてもOK）" })}
+      ${field("tk2", "AIに送る文", { rows: 2, placeholder: "上の「下の欄に入れる」を押すと、ここに入ります（自分で書いてもOK）" })}
       <p data-tk2-msg class="hint warn-text" hidden>＿＿のところを、自分の言葉にしよう</p>
       <p><button type="button" class="btn ghost small" data-copy-tk2>この文をコピーする</button></p>
       <p class="hint">まだ気になるところがあれば、何回ツッコんでもOK。</p>
