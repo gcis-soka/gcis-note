@@ -13,8 +13,9 @@
 //     見出しは調べ方で変える：文献・アンケート・実験は「〇〇のときと△△のときで、結果がどうちがえば…」、インタビューは「どんな話（理由や体験）が出てくれば…」
 //     （数で決めるならアンケート。インタビューは話で決める）、その他は「どのような結果が出れば…」。データの名前は kuraberu のまま
 //   ・12/11 先生：「いつまでに」の欄はなくす（締切は 1/18 の班で決まっている）
+//   ・12/11 先生：「用意するもの」は必須（なければ「特になし」）。フォーム・お願いなどは今から作り始めるのがよい → 調べ方ごとの例に
 //     「変えたこと」の欄はなくした（12/10 先生：AIの計画をそのまま使ったかは、貼った計画案とカードを見比べれば分かる）。「聞くこと」などは計画の骨子なので大きく
-//   ・12/10 先生：計画カードは班の前に必須の欄（REQUIRED）をそろえる（計画案もツッコミも済んでいるので）。「いつまでに」「用意するもの」は任意
+//   ・12/10 先生：計画カードは班の前に必須の欄（REQUIRED）をそろえる（計画案もツッコミも済んでいるので）（12/11 から「用意するもの」も必須）
 //   ・文献だけの計画も可（「調べればわかる問い」かの点検は第6回の RQ で）。安全・倫理の欄は置かない（AIの依頼文で一言）
 //   ・一歩の日はカレンダーに入れる（その日に通知 → アプリを開くと「やれた？」：r05.js）。共通の中間提出はしない
 // data：seeded・toi・yosou（第4回から写して、直せる）・chatUrl・aian（AIがまとめた計画案。12/9 先生：貼れたら次へ＝チェックポイント。チェック役の依頼文に入る）・tk1（①②を送った）・tk2（ツッコミ②の文）
@@ -53,7 +54,16 @@ const ATARI_Q = {
 const ATARI_ETC = ["どのような結果が出れば、予想（仮説）が当たっていたと言える？", "だれが見ても、当たりか外れか分かるように書こう"];
 export const atariQ = h => ATARI_Q[h] || ATARI_ETC;
 
-const REQUIRED = [["houhou", "調べ方"], ["dare", "だれに・何で"], ["miru", "何を見る"], ["kuraberu", ATARI], ["ippo", "一歩の日"]];
+const REQUIRED = [["houhou", "調べ方"], ["dare", "だれに・何で"], ["miru", "何を見る"], ["kuraberu", ATARI], ["ippo", "一歩の日"], ["youi", "用意するもの"]];
+
+// 用意するもの（12/11 先生：必須。なければ「特になし」。調べ方によっては今から作り始める）
+const YOUI = {
+  "アンケート": "例：Google フォームの質問。今日から作り始めよう（家族など学校の外の人に送るなら、答えられるか先に確かめる）",
+  "インタビュー": "例：質問のメモ、相手へのお願い、録音してよいかのOK。お願いは学校があるうち（12/22まで）に",
+  "実験・観察": "例：道具、記録する表。今から準備できるものは今日から",
+  "文献・データ": "例：本・論文・統計のページ（RefNavi の文献でもOK）。図書館で借りるなら12/22までに"
+};
+const youiHint = h => `なければ「特になし」と書こう。${YOUI[h] || "例：道具、資料、協力してくれる人へのお願い。今から準備できるものは今日から"}`;
 
 const KOKOROE = `<div class="kokoroe"><b>AIは、ほめがちで、まちがえやすい。<br>だから、流されずに、食い下がろう。</b><small>AIが答えをコロッと変えたら、それも流されているサイン</small></div>`;
 
@@ -156,7 +166,7 @@ export function planCardHtml(d, esc, { big = false } = {}) {
       ${row("miru", miruLabel(val("houhou")).replace(/（.*）$/, ""))}
       ${row("kuraberu", ATARI)}
       ${row("ippo", "一歩の日", "", fmtDate)}
-      ${val("youi") ? row("youi", "用意するもの") : ""}
+      ${row("youi", "用意するもの")}
     </div>`;
 }
 
@@ -325,7 +335,7 @@ function cardStep(c) {
   const h = String(d.houhou || "");
   const cal = calendarUrl(d.ippo, calendarTitle(d));
   return `
-    ${goal("自分で決めた計画を、カードに書こう", "AIの案とツッコミを見て、最後に決めるのは自分。自分の言葉で書いた計画なら、班でも自分の計画として話せる。「用意するもの」以外は、全部書こう。")}
+    ${goal("自分で決めた計画を、カードに書こう", "AIの案とツッコミを見て、最後に決めるのは自分。自分の言葉で書いた計画なら、班でも自分の計画として話せる。欄は全部書こう。")}
     ${String(d.aian || "").trim() ? `<details class="memo-fold"><summary>AIがまとめた計画案<span class="hint">（見ながら書いてOK。写さない）</span></summary><div class="recap aian">${esc(d.aian).replace(/\n/g, "<br>")}</div></details>` : ""}
     ${field("toi", "確かめる問い（第4回から。直してOK）", { type: "line", qmark: true })}
     ${field("yosou", "予想・仮説", { rows: 2 })}
@@ -342,9 +352,9 @@ function cardStep(c) {
       <label class="field"><span class="label">一歩の日（最初にやる日）</span><span class="hint">その日にカレンダーが知らせてくれます。学校があるうち（12/22まで）に始められると楽</span>${dateInput("ippo", esc(d.ippo || ""), WINTER_START, WINTER_END)}</label>
     </div>
     <p data-cal-wrap ${cal ? "" : "hidden"}><a class="btn ghost small" data-cal target="_blank" rel="noopener" href="${esc(cal)}">📅 Googleカレンダーに入れる ↗</a> <span class="hint">学校のアカウントで開いて「保存」</span></p>
-    ${field("youi", "用意するもの（なくてもOK）", { type: "line" })}
+    ${field("youi", "用意するもの", { type: "line", hint: youiHint(h) })}
     ${oldPlanFold(c)}
-    ${cp("「用意するもの」以外の欄が全部書けたら次へ", "")}`;
+    ${cp("欄が全部書けたら次へ", "")}`;
 }
 
 function missing(c) {
