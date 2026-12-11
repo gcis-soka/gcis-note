@@ -6,7 +6,8 @@
 //   ・本当の締切は 1/18 のはじめの班（見せ合う）。延ばした回数は教員画面に出す（見るだけ）
 // data：next（次の一歩の日。最初は第5回の一歩の日）・asked（「やれた？」に答えた日）・mode（""/yatta/mada）・delay（まだ の回数）・zenbu（計画は全部やった）
 //       ・yatta・wakatta・kini・zure・kabe（困っていること）・chatUrl
-import { WINTER_END, planCardHtml, fmtDate, todayStr, calendarUrl, calendarTitle, miruLabel, houhouText, tipsHtml } from "./l05.js";
+//       ・at（いまのやること。1＝①。12/11：第5回の「やることの順番」に合わせて、「やれた？」を1つずつ聞く。やった で次へ）
+import { WINTER_END, planCardHtml, fmtDate, todayStr, calendarUrl, calendarTitle, miruLabel, houhouText, tipsHtml, planSteps, maru } from "./l05.js";
 
 const KABE = ["計画が大きすぎた", "相手がつかまらない・答えてくれない", "何から始めるか分からない", "やる気が出ない"];
 const tail = s => String(s || "").trim().replace(/[。．.、,，！!\s　]+$/u, "");
@@ -36,7 +37,8 @@ function kabeHtml(c, open) {
 }
 
 function calLink(c, date, label = "📅 カレンダーに入れる ↗") {
-  const u = calendarUrl(date, calendarTitle(c.prev("L05")));
+  const L5 = c.prev("L05"), st = planSteps(L5)[(Number(c.d.at) || 1) - 1];
+  const u = calendarUrl(date, calendarTitle(L5, st?.t));
   return `<a class="btn ghost small" data-cal target="_blank" rel="noopener" href="${c.esc(u)}" ${u ? "" : "hidden"}>${label}</a>`;
 }
 const dateInput = (val, min) => `<input type="date" class="date" data-key="next" value="${val}" min="${min}" max="${WINTER_END}">`;
@@ -57,36 +59,39 @@ export const R05 = {
     if (d.next === undefined && L5.ippo) c.set("next", L5.ippo); // 最初は第5回で決めた一歩の日
     const next = c.v("next"), today = todayStr(), mode = d.mode || "";
     const due = !!next && today >= next && d.asked !== next && !d.zenbu && !mode;
+    const steps = planSteps(L5), at = Number(d.at) || 1, cur = steps[at - 1], prev = steps[at - 2];
+    const lab = (i, st) => `${maru(i)}「${esc(st.t)}」`;
 
     let top = "";
     if (due) top = `
       <div class="w-ask">
-        <h3>一歩の日（${fmtDate(next)}）、やれた？</h3>
+        <h3>${cur ? `${lab(at - 1, cur)}（${fmtDate(next)}）、やれた？` : `一歩の日（${fmtDate(next)}）、やれた？`}</h3>
         <div class="btns"><button type="button" class="btn primary" data-did="yatta">やった</button><button type="button" class="btn ghost" data-did="mada">まだ</button></div>
       </div>`;
     else if (mode === "yatta") top = `
       <div class="w-panel">
-        <p><b>おつかれさま！</b>やったことと、分かったこと｜気になったことを、下に書こう。</p>
-        <label class="field"><span class="label">次の一歩の日（なくてもOK）</span>${dateInput(esc(next === d.asked ? "" : next), today)}</label>
+        <p><b>おつかれさま！</b>${prev ? `${lab(at - 2, prev)}で、` : ""}やったことと、分かったこと｜気になったことを、下に書こう。</p>
+        ${steps.length && !cur ? `<p><b>やることは、全部終わった！</b>「計画は全部やった」を押そう（まだ続けるなら、次の日を決めてOK）。</p>` : ""}
+        <label class="field"><span class="label">${cur ? `次にやる ${lab(at - 1, cur)} の日` : "次の一歩の日"}（なくてもOK）</span>${dateInput(esc(next === d.asked ? "" : next), today)}</label>
         <p class="w-next">${calLink(c, next === d.asked ? "" : next)}<button type="button" class="bopt" data-zenbu>計画は全部やった</button><button type="button" class="link small" data-mode-close>閉じる</button></p>
       </div>`;
     else if (mode === "mada") top = `
       <div class="w-panel">
-        <p><b>次は、いつやる？</b>（1/17まで）</p>
+        <p><b>${cur ? `${lab(at - 1, cur)}は、` : "次は、"}いつやる？</b>（1/17まで）</p>
         ${dateInput(esc(next), today)}
         <p class="w-next">${calLink(c, validNext(next, today) ? next : "")}<button type="button" class="btn primary small" data-mode-close data-need-date ${validNext(next, today) ? "" : "disabled"}>決めた</button></p>
         ${kabeHtml(c, d.delay >= 2)}
       </div>`;
     else if (d.zenbu) top = `<p class="okmsg">計画は全部やった ✓　<button type="button" class="link small" data-zenbu-undo>まだ続ける</button></p>`;
     else if (next) top = `
-      <div class="w-next"><span>次の一歩の日：<b>${fmtDate(next)}</b></span>${calLink(c, next)}</div>
+      <div class="w-next"><span>${cur ? `次にやること：<b>${lab(at - 1, cur)}</b> ` : "次の一歩の日："}<b>${fmtDate(next)}</b></span>${calLink(c, next)}</div>
       <details class="memo-fold"><summary>日を変える</summary>${dateInput(esc(next), today)}</details>`;
     else top = `
       <div class="w-panel"><p><b>一歩の日を決めよう</b>（1/17まで）</p>${dateInput("", today)}<p class="w-next">${calLink(c, "")}</p></div>`;
 
     return `
       ${top}
-      ${planCardHtml({ ...L5, ippo: next || L5.ippo }, esc)}
+      ${steps.length ? planCardHtml(L5, esc, { done: Math.min(at - 1, steps.length) }) : planCardHtml({ ...L5, ippo: next || L5.ippo }, esc)}
       <p class="hint">計画を直すときは、ホームから第5回を開こう。</p>
       ${tipsHtml(L5.houhou, esc, { open: !(d.yatta || d.wakatta) })}
       <h3 class="q4-h">記録<small>やるたびに書き足そう</small></h3>
@@ -117,7 +122,14 @@ export const R05 = {
       c.set("asked", next);
       if (did.dataset.did === "yatta") {
         c.set("mode", "yatta");
-        const stamp = fmtDate(todayStr()).replace(/（.）$/, "");
+        // やることの順番があれば、次のやることへ。次の日は第5回で決めた目安（今日より後なら）を入れておく
+        const steps = planSteps(c.prev("L05")), at = Number(c.d.at) || 1, done = steps[at - 1];
+        if (steps.length) {
+          c.set("at", at + 1);
+          const nd = steps[at]?.d || "";
+          c.set("next", nd && nd > todayStr() ? nd : next);
+        }
+        const stamp = fmtDate(todayStr()).replace(/（.）$/, "") + (done ? ` ${maru(at - 1)}` : "");
         const cur = String(c.d.yatta || "").replace(/\s+$/, "");
         if (!cur.split("\n").some(l => l.startsWith(stamp))) c.set("yatta", (cur ? cur + "\n" : "") + stamp + " ");
       } else {

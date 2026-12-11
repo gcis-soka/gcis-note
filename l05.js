@@ -13,6 +13,10 @@
 //     見出しは調べ方で変える：文献・アンケート・実験は「〇〇のときと△△のときで、結果がどうちがえば…」、インタビューは「どんな話（理由や体験）が出てくれば…」
 //     （数で決めるならアンケート。インタビューは話で決める）、その他は「どのような結果が出れば…」。データの名前は kuraberu のまま
 //   ・12/11 先生：「いつまでに」の欄はなくす（締切は 1/18 の班で決まっている）
+//   ・12/11 先生：カードだけでは「設計」で「段取り」がない → 「やることの順番」。やること1つに枠1つ（打つと次の枠が出る・数は決めない・2つ以上）。
+//     1つずつ自分で打つのは二度手間ではなく「自分がやることの確認」。①の日＝一歩の日（必須）、ほかの日は目安。
+//     チャット①で箇条書き → AIが整える（足りない段取りは「足す？」と聞くだけ）→ カードで1つずつ → 「全部入力できた」→ 図のポップアップ「この計画でいい？」→ 班へ
+//     data：y1〜y10（やること）・ippo（①の日）・d2〜d10（②からの日・目安）・kettei（ポップアップで「この計画でいく」。やることや日を直すと消える）
 //   ・12/11 先生：「用意するもの」は必須（なければ「特になし」）。フォーム・お願いなどは今から作り始めるのがよい → 調べ方ごとの例に
 //     「変えたこと」の欄はなくした（12/10 先生：AIの計画をそのまま使ったかは、貼った計画案とカードを見比べれば分かる）。「聞くこと」などは計画の骨子なので大きく
 //   ・12/10 先生：計画カードは班の前に必須の欄（REQUIRED）をそろえる（計画案もツッコミも済んでいるので）（12/11 から「用意するもの」も必須）
@@ -54,7 +58,25 @@ const ATARI_Q = {
 const ATARI_ETC = ["どのような結果が出れば、予想（仮説）が当たっていたと言える？", "だれが見ても、当たりか外れか分かるように書こう"];
 export const atariQ = h => ATARI_Q[h] || ATARI_ETC;
 
-const REQUIRED = [["houhou", "調べ方"], ["dare", "だれに・何で"], ["miru", "何を見る"], ["kuraberu", ATARI], ["ippo", "一歩の日"], ["youi", "用意するもの"]];
+const REQUIRED = [["houhou", "調べ方"], ["dare", "だれに・何で"], ["miru", "何を見る"], ["kuraberu", ATARI], ["youi", "用意するもの"], ["ippo", "やること①の日"]];
+
+// やることの順番（12/11 先生）。y1〜y10＝やること、①の日は ippo（冬休みの画面・カレンダーと同じ）、②からは d2〜d10（目安）
+export const STEP_MAX = 10;
+const yk = n => `y${n}`, dk = n => n === 1 ? "ippo" : `d${n}`;
+export const planSteps = d => {
+  const out = [];
+  for (let n = 1; n <= STEP_MAX; n++) { const t = String(d?.[yk(n)] ?? "").trim(); if (t) out.push({ t, d: String(d?.[dk(n)] ?? "").trim() }); }
+  return out;
+};
+const MARU = "①②③④⑤⑥⑦⑧⑨⑩";
+export const maru = i => MARU[i] || `(${i + 1})`;
+// 縦の図（箱を ↓ でつなぐ）。done＝冬休みにやり終えた数（✓をつける）
+export function flowHtml(steps, esc, { done = 0 } = {}) {
+  return `<div class="flow">${steps.map((s, i) => `
+    ${i ? `<div class="fl-arrow" aria-hidden="true">↓</div>` : ""}
+    <div class="fl-box ${i < done ? "done" : ""}"><span class="fl-n">${i < done ? "✓" : i + 1}</span><span class="fl-t">${esc(s.t)}</span><span class="fl-d">${s.d ? fmtDate(s.d) : (i ? "日は未定" : "")}</span></div>`).join("")}
+  </div>`;
+}
 
 // 用意するもの（12/11 先生：必須。なければ「特になし」。調べ方によっては今から作り始める）
 const YOUI = {
@@ -102,7 +124,9 @@ export function calendarUrl(date, title) {
     `&details=${encodeURIComponent(`今日は探究の一歩の日。終わったら探究ノートを開いて「やれた？」に答えよう。\n${app}`)}`;
 }
 export const houhouText = d => d?.houhou === OTHER && String(d.houhouEtc || "").trim() ? tail(d.houhouEtc) : tail(d?.houhou);
-export const calendarTitle = d => `探究の一歩${houhouText(d) ? `：${houhouText(d)}` : ""}${d.dare ? `（${tail(d.dare).slice(0, 20)}）` : ""}`;
+export const calendarTitle = (d, t = d?.y1) => String(t || "").trim()
+  ? `探究：${tail(t).slice(0, 30)}`
+  : `探究の一歩${houhouText(d) ? `：${houhouText(d)}` : ""}${d.dare ? `（${tail(d.dare).slice(0, 20)}）` : ""}`;
 
 // はじめての人へ：調べ方ごとの最低限のコツ（12/10 先生：はじめてでも困らないように）
 //   出す場所：計画カードで調べ方を選んだすぐ下（質問の数・録音の準備などを計画に入れられる）と、冬休みの画面（やる直前）
@@ -152,7 +176,8 @@ export function tipsHtml(houhou, esc, { open = false } = {}) {
 }
 
 // 計画カード（第5回の画面4・5、冬休み、教員画面の詳細で使う）。空いた欄は赤い空白
-export function planCardHtml(d, esc, { big = false } = {}) {
+export function planCardHtml(d, esc, { big = false, done = 0 } = {}) {
+  const steps = planSteps(d);
   const val = k => String(d?.[k] ?? "").trim();
   const row = (k, label, cls = "", f = x => esc(x).replace(/\n/g, "<br>")) =>
     `<div class="tc-row ${cls}"><span>${label}</span>${val(k) ? `<b>${f(val(k))}</b>` : `<b class="blank" aria-label="まだ書いていない">　</b>`}</div>`;
@@ -165,8 +190,8 @@ export function planCardHtml(d, esc, { big = false } = {}) {
       ${row("dare", "だれに・何で")}
       ${row("miru", miruLabel(val("houhou")).replace(/（.*）$/, ""))}
       ${row("kuraberu", ATARI)}
-      ${row("ippo", "一歩の日", "", fmtDate)}
       ${row("youi", "用意するもの")}
+      ${steps.length ? `<div class="tc-row flow-row"><span>やることの順番</span>${flowHtml(steps, esc, { done })}</div>` : row("ippo", "一歩の日", "", fmtDate)}
     </div>`;
 }
 
@@ -184,7 +209,8 @@ function promptPlan(c) {
     "次の順で、1回に1つずつ進めてください。\n" +
     "1. この予想・仮説を確かめるのに合いそうな調べ方を2つ選び、「A：〜」「B：〜」として出してください。それぞれ「予想が外れていたら分かるか」「高校1年生が冬休みに1人でできるか」「弱い点」を一言ずつそえてください。基本の4つのうち選ばなかったものは、外した理由を1行ずつ書いてください。最後に「AとB、どっちにする？ほかがよければそれも言ってね」と聞いてください。\n" +
     "2. 私が選んだら、インタビューのように1問ずつ聞いてください。質問は「だれに・何で調べる？」→「何を聞く・はかる・見る？」→「どんな結果が出れば、予想が当たっていたと言える？（〇〇のときと△△のときで、どうちがえば当たりか。インタビューなら、どんな話が出てくれば当たりか）」の順です（1月18日の授業で班に見せ合うので、締切は聞かなくてよいです）。毎回、私の問いと予想に合わせた選択肢を4つ（ア〜エ）と「オ：その他（自分で書く）」を出して、選んでもらってください。\n" +
-    "3. 全部決まったら、計画案を短くまとめてください（調べ方・だれに何で・何を見る・どうなれば当たり・用意するもの）。あとでコピーしやすいように、計画案は1つのかたまりにしてください。\n" +
+    "3. 最後に「やることを、思いつく順に箇条書きで書いてみて」と聞いて、私が書くのを待ってください（この質問だけは選択肢を出さない）。私が書いたら、1行に1つ「・12/18　質問を作る」のように、日付（目安）をつけて順番に並べ直してください。私が書いていない段取りが足りなそうなら、勝手に足さずに「〇〇を足す？」と聞いてください。最初のやることは、学校があるうち（12月22日まで）にできることだと始めやすいです。\n" +
+    "4. 全部決まったら、計画案を短くまとめてください（調べ方・だれに何で・何を見る・どうなれば当たり・用意するもの・やることの順番）。あとでコピーしやすいように、計画案は1つのかたまりにしてください。\n" +
     "決まり：\n" +
     "・1回の返事は短く。ほめすぎない。\n" +
     "・私が自分の考えを言ったら、それを大事にして進める。決めるのは私です。\n" +
@@ -336,7 +362,7 @@ function cardStep(c) {
   const h = String(d.houhou || "");
   const cal = calendarUrl(d.ippo, calendarTitle(d));
   return `
-    ${goal("自分で決めた計画を、カードに書こう", "AIの案とツッコミを見て、最後に決めるのは自分。自分の言葉で書いた計画なら、班でも自分の計画として話せる。欄は全部書こう。")}
+    ${goal("自分で決めた計画を、カードに書こう", "AIの案とツッコミを見て、最後に決めるのは自分。自分の言葉で書いた計画なら、班でも自分の計画として話せる。欄は全部書いて、最後に「全部入力できた」を押そう。")}
     ${String(d.aian || "").trim() ? `<details class="memo-fold"><summary>AIがまとめた計画案<span class="hint">（見ながら書いてOK。写さない）</span></summary><div class="recap aian">${esc(d.aian).replace(/\n/g, "<br>")}</div></details>` : ""}
     ${field("toi", "確かめる問い（第4回から。直してOK）", { type: "line", qmark: true })}
     ${field("yosou", "予想・仮説", { rows: 2 })}
@@ -349,17 +375,64 @@ function cardStep(c) {
     ${field("dare", "だれに・何で", { type: "line", placeholder: "相手・材料・資料" })}
     ${field("miru", miruLabel(h), { rows: 8 })}
     ${field("kuraberu", atariQ(h)[0], { rows: 2, hint: atariQ(h)[1] })}
-    <div class="row">
-      <label class="field"><span class="label">一歩の日（最初にやる日）</span><span class="hint">その日にカレンダーが知らせてくれます。学校があるうち（12/22まで）に始められると楽</span>${dateInput("ippo", esc(d.ippo || ""), WINTER_START, WINTER_END)}</label>
-    </div>
-    <p data-cal-wrap ${cal ? "" : "hidden"}><a class="btn ghost small" data-cal target="_blank" rel="noopener" href="${esc(cal)}">📅 Googleカレンダーに入れる ↗</a> <span class="hint">学校のアカウントで開いて「保存」</span></p>
     ${field("youi", "用意するもの", { type: "line", hint: youiHint(h) })}
+    ${stepsEditor(c)}
+    <p data-cal-wrap ${cal ? "" : "hidden"}><a class="btn ghost small" data-cal target="_blank" rel="noopener" href="${esc(cal)}">📅 ①をGoogleカレンダーに入れる ↗</a> <span class="hint">学校のアカウントで開いて「保存」。その日に知らせてくれます</span></p>
     ${oldPlanFold(c)}
-    ${cp("欄が全部書けたら次へ", "")}`;
+    ${cp("やることまで全部書けたら、押そう", `<button type="button" class="btn primary" data-plan-done>全部入力できた</button><p class="warn-text" data-plan-miss hidden></p>`)}
+    <dialog class="plan-dlg" data-plan-dlg></dialog>`;
+}
+
+// やることの枠（12/11 先生：1つに枠1つ。打つと次の枠が出る。枠は中身に合わせて広がる）
+function stepsEditor(c) {
+  const { d, esc } = c;
+  let last = 0;
+  for (let n = 1; n <= STEP_MAX; n++) if (String(d[yk(n)] ?? "").trim()) last = n;
+  const show = Math.min(STEP_MAX, Math.max(1, last + 1));
+  const boxes = Array.from({ length: STEP_MAX }, (_, i) => i + 1).map(n => `
+    <div class="se-wrap" data-se="${n}" ${n > show ? "hidden" : ""}>
+      ${n > 1 ? `<div class="fl-arrow" aria-hidden="true">↓</div>` : ""}
+      <div class="se-box">
+        <span class="fl-n">${n}</span>
+        <textarea class="line se-t" data-key="${yk(n)}" rows="1" placeholder="${n === 1 ? "最初にやること（例：質問を作って、友だち1人で試す）" : "次にやること"}">${esc(d[yk(n)] || "")}</textarea>
+        <label class="se-d"><span>${n === 1 ? "日（一歩の日）" : "日（目安）"}</span>${dateInput(dk(n), esc(d[dk(n)] || ""), WINTER_START, WINTER_END)}</label>
+        <span class="se-tools">
+          <button type="button" class="se-tool" data-se-move="${n},-1" title="上へ" aria-label="上へ">↑</button>
+          <button type="button" class="se-tool" data-se-move="${n},1" title="下へ" aria-label="下へ">↓</button>
+          <button type="button" class="se-tool" data-se-del="${n}" title="消す" aria-label="消す">×</button>
+        </span>
+      </div>
+    </div>`).join("");
+  return `
+    <div class="field steps-ed"><span class="label">やることの順番</span>
+      <span class="hint">やることを1つずつ、順番に。書くと次の枠が出ます（2つ以上）。AIの計画案は見てOK、写さない。①は学校があるうち（12/22まで）にできることだと始めやすい</span>
+      ${boxes}
+    </div>`;
+}
+// 枠を消す・動かす：後ろの中身をつめる／入れかえる
+function stepSwap(c, a, b) {
+  for (const k of [yk, dk]) { const x = c.d[k(a)] ?? "", y = c.d[k(b)] ?? ""; c.set(k(a), y); c.set(k(b), x); }
+}
+function stepDel(c, n) {
+  for (let i = n; i < STEP_MAX; i++) for (const k of [yk, dk]) c.set(k(i), c.d[k(i + 1)] ?? "");
+  c.set(yk(STEP_MAX), ""); c.set(dk(STEP_MAX), "");
+}
+const STEP_KEY = /^(y\d+|d\d+|ippo)$/;
+function planDialog(c) {
+  return `
+    <div class="pd-in">
+      <h3>この計画でいい？</h3>
+      <p class="pd-sub">冬休みに、この順番でやってくる</p>
+      ${flowHtml(planSteps(c.d), c.esc)}
+      <p class="pd-check">①は12/22までに学校でできる？　最後に「予想と比べる」が入っている？</p>
+      <div class="pd-btns"><button type="button" class="btn ghost" data-plan-fix>直す</button><button type="button" class="btn primary" data-plan-go>この計画でいく →</button></div>
+      <details class="memo-fold pd-card"><summary>カード全体を見る</summary>${planCardHtml(c.d, c.esc)}</details>
+    </div>`;
 }
 
 function missing(c) {
   const m = REQUIRED.filter(([k]) => !c.v(k)).map(([, label]) => label);
+  if (planSteps(c.d).length < 2) m.push("やること（2つ以上）");
   if (c.v("houhou") === OTHER && !c.v("houhouEtc")) m.unshift("その他の調べ方");
   return m;
 }
@@ -374,9 +447,9 @@ export const L05 = {
   uses: ["L04", "R04"],
   steps: [
     { title: "ふりかえり", mins: 1 },
-    { title: "AIと計画を立てる", mins: 10 },
+    { title: "AIと計画を立てる", mins: 12 },
     { title: "新しいチャットでツッコませる", mins: 7 },
-    { title: "計画カードを書く", mins: 6 },
+    { title: "計画カードを書く", mins: 8 },
     { title: "班で見せ合う", mins: 8 },
     { title: "冬休みの進め方・提出", mins: 2 }
   ],
@@ -456,7 +529,7 @@ export const L05 = {
       ${miss.length && !c.submitted ? `<p class="warn-text">まだ書いていない欄：${miss.map(esc).join("・")}（「← もどる」で書き足そう）</p>` : ""}
       <div class="share"><b>冬休みの進め方</b>
         <ol class="todo">
-          <li><b>一歩の日</b>にカレンダーが知らせてくれたら、やってみる</li>
+          <li><b>やること①の日</b>にカレンダーが知らせてくれたら、やってみる</li>
           <li>終わったら探究ノートを開くと「やれた？」と聞かれます。やったことと、<b>分かったこと｜気になったこと</b>を書こう</li>
           <li>できなかったら、次にやる日を決め直せばOK。計画が大きすぎたら、AIに相談できます</li>
           <li><b>1/18（月）のはじめに、班で「やってきたこと」を見せ合います</b></li>
@@ -468,7 +541,7 @@ export const L05 = {
 
   canNext(i, c) {
     if (i === 1) return c.v("aian").length >= AIAN_MIN;
-    if (i === 3) return missing(c).length === 0; // 12/10 先生：計画案もツッコミも済んでいるので、班の前にそろえる
+    if (i === 3) return missing(c).length === 0 && !!c.d.kettei; // 12/10 先生：班の前にそろえる。12/11：最後は図を見て「この計画でいく」
     if (i === 2) return !!(c.d.tk1 && c.v("tk2") && !c.v("tk2").includes("＿＿"));
     if (i === 5) return missing(c).length === 0;
     return true;
@@ -476,11 +549,10 @@ export const L05 = {
   needMsg(i, c) {
     if (i === 1) return "AIがまとめた計画案を貼れたら、次へ進もう";
     if (i === 2) return !c.v("tk2") || c.v("tk2").includes("＿＿") ? "②の文が書けたら、次へ進もう" : "①と②を送ったら「①と②を送った」を押して、次へ進もう";
-    if (i === 3) { const m = missing(c); return m.length ? `${m.join("・")}が書けたら、次へ進もう` : ""; }
+    if (i === 3) { const m = missing(c); return m.length ? `${m.join("・")}が書けたら、次へ進もう` : !c.d.kettei ? "「全部入力できた」を押して、計画を確かめよう" : ""; }
     return "";
   },
   need(i, c) {
-    if (i === 3) return ["変えたこと"];
     if (i === 2) return [(!c.v("tk2") || c.v("tk2").includes("＿＿")) && "②のツッコミ", !c.d.tk1 && "「①と②を送った」"].filter(Boolean);
     if (i === 5) return missing(c);
     return [];
@@ -488,7 +560,11 @@ export const L05 = {
   onInput(el, c) {
     const k = el.dataset.key;
     if (k === "tk2") { const m = c.app.querySelector("[data-tk2-msg]"); if (m) m.hidden = !c.v("tk2").includes("＿＿"); }
-    if (k === "ippo" || k === "dare") {
+    // やることの枠：ある程度書けたら次の枠を出す（12/11 先生）。直したら「この計画でいく」は取り消し
+    const ym = /^y(\d+)$/.exec(k || "");
+    if (ym && c.v(k).length >= 3) { const nx = c.app.querySelector(`[data-se="${Number(ym[1]) + 1}"]`); if (nx) nx.hidden = false; }
+    if (STEP_KEY.test(k || "") && c.d.kettei) c.set("kettei", "");
+    if (k === "ippo" || k === "dare" || k === "y1") {
       const a = c.app.querySelector("[data-cal]"), w = c.app.querySelector("[data-cal-wrap]");
       const u = calendarUrl(c.d.ippo, calendarTitle(c.d));
       if (a && u) a.href = u;
@@ -496,6 +572,24 @@ export const L05 = {
     }
   },
   onClick(t, c) {
+    const mv = t.closest("[data-se-move]");
+    if (mv) {
+      const [n, dir] = mv.dataset.seMove.split(",").map(Number), m = n + dir;
+      if (m >= 1 && m <= STEP_MAX && (c.v(yk(n)) || c.v(yk(m)))) { stepSwap(c, n, m); c.set("kettei", ""); c.rerender(); }
+      return true;
+    }
+    const del = t.closest("[data-se-del]");
+    if (del) { stepDel(c, Number(del.dataset.seDel)); c.set("kettei", ""); c.rerender(); return true; }
+    if (t.closest("[data-plan-done]")) {
+      const m = missing(c), p = c.app.querySelector("[data-plan-miss]");
+      if (m.length) { if (p) { p.hidden = false; p.textContent = `まだ書いていない欄：${m.join("・")}`; } return true; }
+      if (p) p.hidden = true;
+      const dlg = c.app.querySelector("[data-plan-dlg]");
+      if (dlg) { dlg.innerHTML = planDialog(c); dlg.showModal?.(); }
+      return true;
+    }
+    if (t.closest("[data-plan-fix]")) { c.app.querySelector("[data-plan-dlg]")?.close?.(); return true; }
+    if (t.closest("[data-plan-go]")) { c.set("kettei", 1); c.app.querySelector("[data-plan-dlg]")?.close?.(); c.go(4); return true; }
     const hh = t.closest("[data-houhou]");
     if (hh) { c.set("houhou", c.d.houhou === hh.dataset.houhou ? "" : hh.dataset.houhou); c.rerender(); return true; }
     if (t.closest("[data-tk1]")) { c.set("tk1", c.d.tk1 ? "" : 1); c.rerender(); return true; }
