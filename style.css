@@ -792,3 +792,4 @@ textarea[data-key="miru"] { min-height: 12em; }
 .nc-sent { margin: 10px 0 0; text-align: center; font-size: 14px; color: var(--sub); }
 .aian-box.locked textarea { background: #efede8; border-style: dashed; cursor: not-allowed; }
 .aian-box .lock-msg { margin: 4px 0 6px; font-size: 14px; font-weight: 700; color: var(--sub); }
+.cp-step { margin: 14px 0 6px; } .cp-step:first-of-type { margin-top: 6px; }

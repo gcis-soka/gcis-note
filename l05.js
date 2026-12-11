@@ -513,13 +513,14 @@ export const L05 = {
       <details class="fold"><summary>4つの調べ方</summary>
         <div class="recap">${HOUHOU.map(h => `<div class="tc-row"><span>${h.name}</span><b>${h.when}</b></div>`).join("")}</div>
       </details>
-      <p class="step-lead"><b>AIが計画案をまとめたら、そのまま使わずに、1回打ち返そう</b>（全員）</p>
-      <p>「ちょっと違う」と思ったところは、直してもらおう。思いつかなければ「思いつかないとき」の型でOK。下の欄で文を作って、コピーして、同じチャットに送ろう。</p>
-      ${tsukkomiTiles(esc)}
-      ${field("tk2", "AIに送る文", { rows: 2, placeholder: "上の「下の欄に入れる」を押すと、ここに入ります（自分で書いてもOK）" })}
-      <p data-tk2-msg class="hint warn-text" hidden>＿＿のところを、自分の言葉にしよう</p>
-      <p><button type="button" class="btn ghost small" data-copy-tk2>この文をコピーする</button> <span class="hint" data-unlock-msg>コピーして送ると、少しして下の欄に貼れるようになります</span></p>
-      ${cp("AIが直した計画案を、コピーしてここに貼ろう", COPY_HOWTO + aianBox(c))}`;
+      ${cp("AIが計画案をまとめたら、1回打ち返して、直った計画案を貼ろう", `
+        <p class="cp-step"><b>1. そのまま使わずに、AIに1回打ち返す</b><br>「ちょっと違う」と思ったところは、直してもらおう。思いつかなければ「思いつかないとき」の型でOK。</p>
+        ${tsukkomiTiles(esc)}
+        ${field("tk2", "AIに送る文", { rows: 2, placeholder: "上の「下の欄に入れる」を押すと、ここに入ります（自分で書いてもOK）" })}
+        <p data-tk2-msg class="hint warn-text" hidden>＿＿のところを、自分の言葉にしよう</p>
+        <p><button type="button" class="btn ghost small" data-copy-tk2>この文をコピーする</button> <span class="hint" data-unlock-msg>コピーして同じチャットに送ると、少しして下の欄に貼れるようになります</span></p>
+        <p class="cp-step"><b>2. AIが直した計画案を、コピーして貼る</b></p>
+        ${COPY_HOWTO}${aianBox(c)}`)}`;
 
     if (i === 2) return cardStep(c);
 
