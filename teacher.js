@@ -350,10 +350,10 @@ const VIEWS = {
         <div class="tc-row"><span>ツッコミ</span><b>①${d.tk1 ? "送った" : "—"}<br>②${br(d.tk2) || "—"}</b></div>
         ${item(d, "youi", "用意するもの")}`;
     },
-    csvHead: ["確かめる問い", "予想・仮説", "調べ方", "その他の調べ方", "だれに・何で", "何を見る", "どうなれば当たり", "一歩の日", "いつまでに", "用意するもの", "①②を送った", "ツッコミ②", "AIの計画案"],
+    csvHead: ["確かめる問い", "予想・仮説", "調べ方", "その他の調べ方", "だれに・何で", "何を見る", "どうなれば当たり", "一歩の日", "用意するもの", "①②を送った", "ツッコミ②", "AIの計画案"],
     csvRow: r => {
       const d = r.note?.data || {};
-      return [d.toi, d.yosou, d.houhou, d.houhouEtc, d.dare, d.miru, d.kuraberu, d.ippo, d.itsu, d.youi, d.tk1 ? "送った" : "", d.tk2, d.aian];
+      return [d.toi, d.yosou, d.houhou, d.houhouEtc, d.dare, d.miru, d.kuraberu, d.ippo, d.youi, d.tk1 ? "送った" : "", d.tk2, d.aian];
     }
   },
   R05: {
