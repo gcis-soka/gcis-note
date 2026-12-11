@@ -65,7 +65,7 @@ const YOUI = {
 };
 const youiHint = h => `なければ「特になし」と書こう。${YOUI[h] || "例：道具、資料、協力してくれる人へのお願い。今から準備できるものは今日から"}`;
 
-const KOKOROE = `<div class="kokoroe"><b>AIは、ほめがちで、まちがえやすい。<br>だから、流されずに、食い下がろう。</b><small>AIが答えをコロッと変えたら、それも流されているサイン</small></div>`;
+const KOKOROE = `<div class="kokoroe"><b>AIは、ほめがちで、まちがえやすい。<br>だから、流されずに、食い下がろう。</b><small>AIの答えがコロッと変わったときこそ要注意。なぜ変えたのか、理由を聞いてみよう</small></div>`;
 
 // 注文の例（12/9 先生：AIに注文をつけられるように。使う場面を一言そえる）
 const CHUUMON = [
