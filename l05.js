@@ -22,12 +22,15 @@
 //     → 新しいチャットのチェック役が「カード」を見て、やることを具体的に（直すところを番号で・準備の抜けも）→ 納得したところを足す →「全部入力できた」→ 図 → 班
 //     12/9 の「カードを書いてからツッコませて直す」は採らなかったが、12/11 先生：カードに書き、ツッコまれて必要だと思ったところを足すのは二度手間ではない → 採る
 //     カードから「何を見る」「用意するもの」を外す（何を見るはチャット①で考え計画案に残る／準備はやることに入れる）。指摘の数は制限しない。②ツッコミは任意
+//   ・12/11 先生：「AIに1回は必ず返す」を残す → チャット①の計画案を貼る前に「1回打ち返そう」（型→コピー→同じチャットへ）。
+//     かばわれてもよい（次の新しいチャットで見直す）。返ってきたものをそのまま貼らない体験が大事。貼る欄はコピーの15秒後に開く（tk2c＝コピーした時刻）
+//     言葉は「ツッコミ」でなく「打ち返す」。画面4のツッコミの折りたたみはなし
 //   ・12/11 先生：「用意するもの」を必須にした → 同じ日の作り直しでカードから外した（準備はやることに入れる）
 //     「変えたこと」の欄はなくした（12/10 先生：AIの計画をそのまま使ったかは、貼った計画案とカードを見比べれば分かる）。「聞くこと」などは計画の骨子なので大きく
 //   ・12/10 先生：計画カードは班の前に必須の欄（REQUIRED）をそろえる（計画案もツッコミも済んでいるので）（12/11 から「用意するもの」も必須）
 //   ・文献だけの計画も可（「調べればわかる問い」かの点検は第6回の RQ で）。安全・倫理の欄は置かない（AIの依頼文で一言）
 //   ・一歩の日はカレンダーに入れる（その日に通知 → アプリを開くと「やれた？」：r05.js）。共通の中間提出はしない
-// data：seeded・toi・yosou（第4回から写して、直せる）・chatUrl・aian（AIがまとめた計画案。12/9 先生：貼れたら次へ＝チェックポイント。チェック役の依頼文に入る）・tk1（12/11 から：チェックを送った）・tk2（ツッコミの文・任意）
+// data：seeded・toi・yosou（第4回から写して、直せる）・chatUrl・aian（AIがまとめた計画案。12/9 先生：貼れたら次へ＝チェックポイント。チェック役の依頼文に入る）・tk1（12/11 から：チェックを送った）・tk2（打ち返しの文・必須。12/11 から画面2）・tk2c（打ち返しの文をコピーした時刻）
 //       ・houhou（4つか「その他」）・houhouEtc（その他の調べ方）・dare・miru・kuraberu・itsu（12/11 から使わない：締切は 1/18 の班）・youi・ippo（一歩の日 YYYY-MM-DD）・kaeta（12/10 から使わない）・seededOld
 // 旧版の第4回で計画まで出した生徒（11/13〜12/7）：houhou・nani・kuraberu・hitsuyou を下書きに入れ、序の口・冬休みの文は折りたたみで見せる
 import { quest, openGemini } from "./common.js";
@@ -221,7 +224,7 @@ function promptPlan(c) {
 //   右上の「入れる」では分からない → カードの下にボタン「↓ 下の欄に入れる」。押せるのはボタンだけ）
 const tsukkomiTiles = esc => `
   <div class="otasuke t2">
-    <div class="ot-head"><b>ツッコミの型</b><span>使いたい型の「下の欄に入れる」を押そう</span></div>
+    <div class="ot-head"><b>打ち返しの型</b><span>使いたい型の「下の欄に入れる」を押そう</span></div>
     <div class="ot-grid">${TSUKKOMI2.map(x => `
       <div class="t2-tile">
         <span class="ot-when">${esc(x.label)}</span>
@@ -446,6 +449,30 @@ function missing(c) {
   return m;
 }
 
+// 計画案を貼る欄の鍵（12/11 先生：返ってきたものをそのまま貼らず、もう一回返す体験を。打ち返しの文をコピーして、少したってから開く）
+const UNLOCK_WAIT = 15000; // AIの返事を待つあいだ
+const tk2ok = c => !!c.v("tk2") && !c.v("tk2").includes("＿＿");
+const aianOpen = c => !!c.v("aian") || (Number(c.d.tk2c) > 0 && Date.now() >= Number(c.d.tk2c) + UNLOCK_WAIT);
+function aianBox(c) {
+  const open = aianOpen(c);
+  return `
+    <div class="field aian-box ${open ? "" : "locked"}" data-aian-box><span class="label">AIが直した計画案</span>
+      <p class="lock-msg" data-lock-msg ${open ? "hidden" : ""}>🔒 上で打ち返しの文をコピーして送ったら、ここに貼れます</p>
+      <textarea data-key="aian" rows="5" placeholder="ここをクリックして Ctrl＋V" ${open ? "" : "disabled"}>${c.esc(c.d.aian || "")}</textarea>
+    </div>`;
+}
+function unlockLater(c) {
+  const left = Number(c.d.tk2c) + UNLOCK_WAIT - Date.now();
+  const box = c.app.querySelector("[data-aian-box]"), msg = c.app.querySelector("[data-unlock-msg]");
+  if (left <= 0) {
+    if (box) { box.classList.remove("locked"); box.querySelector("textarea")?.removeAttribute("disabled"); const l = box.querySelector("[data-lock-msg]"); if (l) l.hidden = true; }
+    if (msg) msg.textContent = "AIが直した計画案を、下の欄に貼ろう";
+    return;
+  }
+  if (msg) msg.textContent = `コピーしました ✓ Geminiに貼って送ろう（あと${Math.ceil(left / 1000)}秒で、下の欄に貼れるようになります）`;
+  setTimeout(() => { if (c.app.contains(box)) unlockLater(c); }, Math.min(1000, left));
+}
+
 export const L05 = {
   id: "L05",
   no: 5,
@@ -456,10 +483,10 @@ export const L05 = {
   uses: ["L04", "R04"],
   steps: [
     { title: "ふりかえり", mins: 1 },
-    { title: "AIと計画を立てる", mins: 10 },
-    { title: "計画カードを書く", mins: 6 },
+    { title: "AIと計画を立てる", mins: 12 },
+    { title: "計画カードを書く", mins: 5 },
     { title: "別のAIにチェックさせて、仕上げる", mins: 9 },
-    { title: "班で見せ合う", mins: 8 },
+    { title: "班で共有する", mins: 7 },
     { title: "冬休みの進め方・提出", mins: 2 }
   ],
   geminiKey: "gcis_gemini_L05",
@@ -471,13 +498,14 @@ export const L05 = {
       ${recapHtml(c)}
       <div class="share"><b>今日やること</b>
         <ol class="todo">
-          <li><b>AIと計画を立てる</b>：どの調べ方なら、自分の予想・仮説を確かめられる？</li>
+          <li><b>AIと計画を立てる</b>：どの調べ方なら、自分の予想・仮説を確かめられる？ 返ってきた案には、1回打ち返す</li>
           <li><b>計画カードを書く</b>：やることの順番まで、自分の言葉で</li>
           <li><b>別のAIにチェックさせる</b>：カードを見てもらい、必要だと思ったところを足す</li>
-          <li><b>班で見せ合う</b>：「冬休みに、これをやってくる」</li>
+          <li><b>班で共有する</b>：「冬休みに、これをやってくる」</li>
         </ol>
       </div>`;
 
+    if (i === 1 && Number(d.tk2c) > 0 && !aianOpen(c)) setTimeout(() => unlockLater(c), 0); // 待っている途中で描き直したとき
     if (i === 1) return `
       ${goal("AIと話して、冬休みの計画の骨を作ろう", "AIが調べ方の候補を2つ出し、選択肢を出しながら1つずつ聞いてくれます。決めるのは自分。<b>「予想が外れていたら、それが分かる？」</b>で選ぼう。選択肢にないことは「その他」で書いてOK。答えるときは「ア」だけでなく、「アにする」のようにひと言で。")}
       ${KOKOROE}
@@ -485,7 +513,13 @@ export const L05 = {
       <details class="fold"><summary>4つの調べ方</summary>
         <div class="recap">${HOUHOU.map(h => `<div class="tc-row"><span>${h.name}</span><b>${h.when}</b></div>`).join("")}</div>
       </details>
-      ${cp("AIが計画案をまとめたら、コピーしてここに貼ろう", COPY_HOWTO + field("aian", "AIがまとめた計画案", { rows: 5, placeholder: "ここをクリックして Ctrl＋V" }))}`;
+      <p class="step-lead"><b>AIが計画案をまとめたら、そのまま使わずに、1回打ち返そう</b>（全員）</p>
+      <p>「ちょっと違う」と思ったところは、直してもらおう。思いつかなければ「思いつかないとき」の型でOK。下の欄で文を作って、コピーして、同じチャットに送ろう。</p>
+      ${tsukkomiTiles(esc)}
+      ${field("tk2", "AIに送る文", { rows: 2, placeholder: "上の「下の欄に入れる」を押すと、ここに入ります（自分で書いてもOK）" })}
+      <p data-tk2-msg class="hint warn-text" hidden>＿＿のところを、自分の言葉にしよう</p>
+      <p><button type="button" class="btn ghost small" data-copy-tk2>この文をコピーする</button> <span class="hint" data-unlock-msg>コピーして送ると、少しして下の欄に貼れるようになります</span></p>
+      ${cp("AIが直した計画案を、コピーしてここに貼ろう", COPY_HOWTO + aianBox(c))}`;
 
     if (i === 2) return cardStep(c);
 
@@ -510,12 +544,6 @@ export const L05 = {
       <p class="step-lead"><b>② 必要だと思ったところを、カードに足す・直す</b></p>
       ${KOKOROE}
       <p>AIの問いに答えながら相談しよう。最後にAIがまとめたことから、「確かに必要」と思ったものだけ、下のカードに足そう。</p>
-      <details class="fold t2-fold"><summary>AIの案に納得できないときは：AIにツッコむ（なくてもOK）</summary>
-        ${tsukkomiTiles(esc)}
-        ${field("tk2", "AIに送る文", { rows: 2, placeholder: "上の「下の欄に入れる」を押すと、ここに入ります（自分で書いてもOK）" })}
-        <p data-tk2-msg class="hint warn-text" hidden>＿＿のところを、自分の言葉にしよう</p>
-        <p><button type="button" class="btn ghost small" data-copy-tk2>この文をコピーする</button> <span class="hint">同じチャットに貼って送ろう</span></p>
-      </details>
       <div class="edit-card"><p class="ec-head">あなたのカード（ここで足す・直す。問い・予想・調べ方は「← もどる」で）</p>${coreFields(c)}</div>
       ${cp("カードを仕上げたら押そう", `<button type="button" class="btn primary" data-plan-done>全部入力できた</button><p class="warn-text" data-plan-miss hidden></p>`)}
       <dialog class="plan-dlg" data-plan-dlg></dialog>`;
@@ -552,14 +580,14 @@ export const L05 = {
   },
 
   canNext(i, c) {
-    if (i === 1) return c.v("aian").length >= AIAN_MIN;
+    if (i === 1) return tk2ok(c) && c.v("aian").length >= AIAN_MIN;
     if (i === 2) return missing(c).length === 0; // 12/11：下書き。チェックに出すので欄はそろえる
     if (i === 3) return !!c.d.tk1 && missing(c).length === 0 && !!c.d.kettei; // チェックを送り、図を見て「この計画でいく」
     if (i === 5) return missing(c).length === 0;
     return true;
   },
   needMsg(i, c) {
-    if (i === 1) return "AIがまとめた計画案を貼れたら、次へ進もう";
+    if (i === 1) return !tk2ok(c) ? "AIに1回打ち返して、直った計画案を貼ったら、次へ進もう" : "AIが直した計画案を貼れたら、次へ進もう";
     if (i === 2) { const m = missing(c); return m.length ? `${m.join("・")}が書けたら、次へ進もう` : ""; }
     if (i === 3) { const m = missing(c); return !c.d.tk1 ? "上の緑のボタンで、別のAIにカードをチェックさせよう" : m.length ? `${m.join("・")}が書けたら、次へ進もう` : !c.d.kettei ? "「全部入力できた」を押して、計画を確かめよう" : ""; }
     return "";
@@ -570,7 +598,7 @@ export const L05 = {
   },
   onInput(el, c) {
     const k = el.dataset.key;
-    if (k === "tk2") { const m = c.app.querySelector("[data-tk2-msg]"); if (m) m.hidden = !c.v("tk2").includes("＿＿"); }
+    if (k === "tk2") { const m = c.app.querySelector("[data-tk2-msg]"); if (m) { m.textContent = "＿＿のところを、自分の言葉にしよう"; m.hidden = !c.v("tk2").includes("＿＿"); } }
     // やることの枠：ある程度書けたら次の枠を出す（12/11 先生）。直したら「この計画でいく」は取り消し
     const ym = /^y(\d+)$/.exec(k || "");
     if (ym && c.v(k).length >= 3) { const nx = c.app.querySelector(`[data-se="${Number(ym[1]) + 1}"]`); if (nx) nx.hidden = false; }
@@ -607,12 +635,14 @@ export const L05 = {
     const cp = t.closest("[data-copy-tk2]");
     if (cp) {
       const text = c.v("tk2");
-      if (!text) return true;
+      if (!tk2ok(c)) { const m = c.app.querySelector("[data-tk2-msg]"); if (m) { m.hidden = false; m.textContent = text ? "＿＿のところを、自分の言葉にしよう" : "先に、AIに送る文を作ろう"; } return true; }
+      if (!c.d.tk2c) c.set("tk2c", Date.now());
       (navigator.clipboard?.writeText(text) || Promise.reject()).catch(() => {
         const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove();
       });
-      cp.textContent = "コピーしました ✓ Geminiに貼って送ろう";
+      cp.textContent = "コピーしました ✓";
       setTimeout(() => { cp.textContent = "この文をコピーする"; }, 2500);
+      unlockLater(c);
       return true;
     }
     const ct = t.closest("[data-copytext]");
