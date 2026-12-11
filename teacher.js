@@ -328,7 +328,7 @@ const VIEWS = {
     tab: "第5回", date: "2026-12-14",
     // 12/9：AIと計画（2択→4択→計画案）→ 新しいチャットでツッコませる（2回）→ 計画カード（1回だけ）＋変えたこと → 班で見せ合う → 提出
     // AIの計画をそのまま使ったかは、詳細で「AIがまとめた計画案」とカードを見比べる（12/10 先生）
-    stepNames: ["ふりかえり", "AIと計画", "ツッコませる", "計画カード", "班で見せ合う", "提出"],
+    stepNames: ["ふりかえり", "AIと計画", "計画カード", "チェック・仕上げ", "班で見せ合う", "提出"],
     head: ["調べ方", "だれに・何で", "どうなれば当たり", "やること"],
     cells: r => {
       const d = r.note?.data || {};
@@ -348,10 +348,10 @@ const VIEWS = {
       return `
         ${planCardHtml(d, esc)}
         <div class="tc-row"><span>AIがまとめた計画案（貼ったもの）</span><b>${br(d.aian) || "—"}</b></div>
-        <div class="tc-row"><span>ツッコミ</span><b>①${d.tk1 ? "送った" : "—"}<br>②${br(d.tk2) || "—"}</b></div>
+        <div class="tc-row"><span>チェック（別のAI）</span><b>${d.tk1 ? "送った" : "—"}${d.tk2 ? `<br>ツッコミ：${br(d.tk2)}` : ""}</b></div>
         ${d.kettei ? `<div class="tc-row"><span>計画の確認</span><b>「この計画でいく」を押した</b></div>` : ""}`;
     },
-    csvHead: ["確かめる問い", "予想・仮説", "調べ方", "その他の調べ方", "だれに・何で", "何を見る", "どうなれば当たり", "一歩の日", "用意するもの", "やることの順番", "①②を送った", "ツッコミ②", "AIの計画案"],
+    csvHead: ["確かめる問い", "予想・仮説", "調べ方", "その他の調べ方", "だれに・何で", "何を見る", "どうなれば当たり", "一歩の日", "用意するもの", "やることの順番", "チェックを送った", "ツッコミ", "AIの計画案"],
     csvRow: r => {
       const d = r.note?.data || {};
       return [d.toi, d.yosou, d.houhou, d.houhouEtc, d.dare, d.miru, d.kuraberu, d.ippo, d.youi, planSteps(d).map((x, i) => `${maru(i)}${x.d ? x.d + " " : ""}${x.t}`).join("\n"), d.tk1 ? "送った" : "", d.tk2, d.aian];
