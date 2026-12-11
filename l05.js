@@ -501,7 +501,6 @@ export const L05 = {
         <button type="button" class="btn primary big nc-btn" data-review-go>コピーして、新しいチャットを開く ↗</button>
         <p class="nc-msg" data-review-msg hidden></p>
         <p class="nc-warn">⚠️ さっきのチャット（計画の骨を作ったチャット）には<b>貼らない</b></p>
-        <p class="nc-sent">送ったら押そう → <button type="button" class="bopt ${d.tk1 ? "on" : ""}" data-tk1>${d.tk1 ? "チェックを送った ✓" : "チェックを送った"}</button></p>
       </div>
       ${kumitateHtml()}
       <details class="memo-fold"><summary>送る文を見る</summary>
@@ -562,7 +561,7 @@ export const L05 = {
   needMsg(i, c) {
     if (i === 1) return "AIがまとめた計画案を貼れたら、次へ進もう";
     if (i === 2) { const m = missing(c); return m.length ? `${m.join("・")}が書けたら、次へ進もう` : ""; }
-    if (i === 3) { const m = missing(c); return !c.d.tk1 ? "別のAIにチェックを送ったら「チェックを送った」を押そう" : m.length ? `${m.join("・")}が書けたら、次へ進もう` : !c.d.kettei ? "「全部入力できた」を押して、計画を確かめよう" : ""; }
+    if (i === 3) { const m = missing(c); return !c.d.tk1 ? "上の緑のボタンで、別のAIにカードをチェックさせよう" : m.length ? `${m.join("・")}が書けたら、次へ進もう` : !c.d.kettei ? "「全部入力できた」を押して、計画を確かめよう" : ""; }
     return "";
   },
   need(i, c) {
@@ -593,7 +592,7 @@ export const L05 = {
     const del = t.closest("[data-se-del]");
     if (del) { stepDel(c, Number(del.dataset.seDel)); c.set("kettei", ""); c.rerender(); return true; }
     if (t.closest("[data-plan-done]")) {
-      const m = [...(c.d.tk1 ? [] : ["「チェックを送った」"]), ...missing(c)], p = c.app.querySelector("[data-plan-miss]");
+      const m = [...(c.d.tk1 ? [] : ["上の緑のボタンで、別のAIにチェックを送る"]), ...missing(c)], p = c.app.querySelector("[data-plan-miss]");
       if (m.length) { if (p) { p.hidden = false; p.textContent = `まだ：${m.join("・")}`; } return true; }
       if (p) p.hidden = true;
       const dlg = c.app.querySelector("[data-plan-dlg]");
@@ -631,6 +630,7 @@ export const L05 = {
     // コピーと「新しいチャットを開く」を1つのボタンに（12/9 先生：別々だと、同じチャットに貼ってしまう）
     // 先にコピー（このページに焦点があるうちに、同期で）→ そのあとで窓を開く。開いた窓は新しいチャットに切りかわる
     if (t.closest("[data-review-go]")) {
+      c.set("tk1", 1); // 12/11 先生：「チェックを送った」のボタンはなくす → 緑のボタンを押したらチェックに進んだことにする
       const text = promptReview(c);
       let ok = false;
       try { const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); ok = document.execCommand("copy"); ta.remove(); } catch { ok = false; }
