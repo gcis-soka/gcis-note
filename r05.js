@@ -16,7 +16,7 @@ function promptKabe(c) {
   const L5 = c.prev("L05");
   return "私は高校1年生です。冬休みに、探究の計画を進めていますが、壁に当たっています。\n" +
     `問い：${tail(L5.toi) || "（問い）"}\n予想・仮説：${tail(L5.yosou) || "（予想・仮説）"}\n` +
-    `計画：調べ方「${houhouText(L5) || "未定"}」／だれに・何で「${tail(L5.dare) || "未定"}」／${miruLabel(L5.houhou).replace(/（.*）$/, "")}「${tail(L5.miru) || "未定"}」／何と何を比べる「${tail(L5.kuraberu) || "未定"}」\n` +
+    `計画：調べ方「${houhouText(L5) || "未定"}」／だれに・何で「${tail(L5.dare) || "未定"}」／${miruLabel(L5.houhou).replace(/（.*）$/, "")}「${tail(L5.miru) || "未定"}」／どうなれば当たり「${tail(L5.kuraberu) || "未定"}」\n` +
     `困っていること：${c.v("kabe") || "（困っていること）"}\n` +
     "次の順で、1回に1つずつ進めてください。\n" +
     "1. 困っていることについて、1つだけ質問して、くわしく聞いてください。\n" +

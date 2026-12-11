@@ -47,7 +47,7 @@ GCIS（Global Citizenship Inquiry Studies）の個人探究で使う、生徒用
 - data（R03＝Quest 3：論文を読んだ結果）：yomi1・yomi2（全部読んだ／途中まで／まだ）・wakatta（分かったこと）・mada（まだ分かっていないこと）・q1〜q3
 - data（L04＝第4回：問いを立てて、確かめる計画を作る）：qs（出した問い [{t:問い, k:7種類, a:1＝AIで足した}]）・qftPhase・qftEnd・rounds（チャレンジ回数）・rank・rankTotal・rankN・toi（選んだ問い）・toiWhy・houhou（調べ方）・nani・yotei・hitsuyou・kuraberu・anzen・geminiLink
 - data（R04＝Quest 4：2人に聞いてみる）：sensei・sYosou・sHow（先生）／tomo・tYosou・tHow（友だち・家族）／kini（気になったこと）。前の版（序の口）の did・yatta・wakatta・zure・hirogeru・yarunara も残す
-- data（L05＝第5回：調べ方を選んで、冬休みの計画を立てる）：seeded・toi・yosou（第4回から写して直せる）・chatUrl・aian（AIがまとめた計画案。貼れたら次へ）・tk1（①②を送った）・tk2（ツッコミ②の文）・houhou（文献・データ／アンケート／インタビュー／実験・観察／その他）・houhouEtc（その他の調べ方）・dare・miru・kuraberu・itsu・youi・ippo（一歩の日 YYYY-MM-DD）・kaeta（12/10 から使わない）・seededOld（旧版の第4回の計画を下書きに入れたか）
+- data（L05＝第5回：調べ方を選んで、冬休みの計画を立てる）：seeded・toi・yosou（第4回から写して直せる）・chatUrl・aian（AIがまとめた計画案。貼れたら次へ）・tk1（①②を送った）・tk2（ツッコミ②の文）・houhou（文献・データ／アンケート／インタビュー／実験・観察／その他）・houhouEtc（その他の調べ方）・dare・miru・kuraberu（どうなれば当たり。見出しは調べ方で変わる）・itsu・youi・ippo（一歩の日 YYYY-MM-DD）・kaeta（12/10 から使わない）・seededOld（旧版の第4回の計画を下書きに入れたか）
 - data（R05＝冬休み）：next（次の一歩の日）・asked（「やれた？」に答えた日）・mode（""／yatta／mada）・delay（まだ の回数）・zenbu（計画は全部やった）・yatta・wakatta・kini・zure（予想と比べて）・kabe（壁：AIに相談）・chatUrl
 - `counts/{期}/{回}/{uid}`：第4回の問いの数（n）だけ。学年の順位を数えるため同じ期の生徒どうしで読める（名前は置かない）。期なしは `x`、教員のテストは `t`
 - 問いの7種類（教科書 p.44）は l04.js の QTYPES
