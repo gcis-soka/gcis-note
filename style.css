@@ -743,9 +743,9 @@ textarea[data-key="miru"] { min-height: 12em; }
 
 /* 第5回 ② ツッコミの型（12/11）：カードは読むだけ、押すのは下のボタン */
 .t2-tile { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px 12px; border: 1px solid #ece1c8; background: #fff; border-radius: 12px; }
-.t2-tile .ot-when { padding-right: 0; }
-.t2-tile .ot-say { flex: 1; }
-.t2-in { font: inherit; font-size: 14px; font-weight: 700; color: #fff; background: var(--accent); border: none; border-radius: 8px;
-  padding: 8px 12px; margin-top: 6px; cursor: pointer; transition: filter .15s, transform .1s; }
-.t2-in:hover { filter: brightness(1.1); }
+.t2-tile .ot-when { padding-right: 0; font-size: 14px; font-weight: 700; color: #8a5a00; }
+.t2-tile .ot-say { flex: 1; font-weight: 500; }
+.t2-in { font: inherit; font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-soft); border: 1px solid #cfe3db; border-radius: 8px;
+  padding: 6px 12px; margin-top: 6px; cursor: pointer; transition: background .15s, border-color .15s, transform .1s; }
+.t2-in:hover { background: #d3e8e0; border-color: var(--accent); }
 .t2-in:active { transform: translateY(1px); }
