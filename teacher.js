@@ -4,6 +4,7 @@ import {
   CLASSES, TEST_CLASS, METHODS, PICK_N, listOf, booksOf, doiOf, memoText
 } from "./common.js";
 import { planCardHtml, fmtDate, miruLabel, planSteps, maru } from "./l05.js";
+import { r5Steps, r5AllDone } from "./r05.js";
 
 const GRADE = -1; // 「学年」タブ（全クラスのまとめ）
 const classLabel = c => c === GRADE ? "学年" : baseClassLabel(c);
@@ -359,37 +360,47 @@ const VIEWS = {
   },
   R05: {
     tab: "冬休み", date: "2026-12-21", noStall: true, // 家でやるので「止まってる？」は出さない
-    // 12/9：共通の中間提出はしない。一歩の日に「やれた？」→ やった／まだ（延ばした回数）。締切は 1/18 のはじめの班
-    stepNames: ["記録"],
-    head: ["調べ方（第5回）", "次の一歩の日", "延ばした", "やったこと", "分かったこと"],
+    // 12/9：共通の中間提出はしない。締切は 1/18 のはじめの班
+    // 12/12：やること1つごとに記録（やった日・結果のメモ）→ 全部やったら「まとめる」（予想と比べて・なぜ・気になったこと）
+    stepNames: ["やってみる", "まとめる"],
+    head: ["調べ方（第5回）", "いまのやること", "延ばした", "最新のメモ", "予想と比べて"],
     cells: r => {
-      const d = r.note?.data || {}, p = r.l05?.data || {};
-      const next = d.next ?? p.ippo;
-      return [esc(p.houhou || ""), d.zenbu ? `<span class="mchip">全部やった</span>` : esc(fmtDate(next)),
-        d.delay ? `<span class="mchip zero">${esc(d.delay)}回</span>` : "", br(d.yatta), br(d.wakatta)];
+      const d = r.note?.data || {}, p = r.l05?.data || {}, st = r5Steps(p, d), at = Math.max(1, Number(d.at) || 1);
+      const last = at - 1 >= 1 ? String(d[`m${at - 1}`] || "") : "";
+      if (!r.note) return [esc(p.houhou || ""), "", "", "", ""];
+      return [esc(p.houhou || ""),
+        r5AllDone(p, d) ? `<span class="mchip">全部やった</span>` : esc(`${maru(at - 1)}（全${st.length}）　${fmtDate(d.next || st[at - 1]?.d) || ""}`),
+        d.delay ? `<span class="mchip zero">${esc(d.delay)}回</span>` : "", br(last), esc(d.hikaku || "")];
     },
-    nowrap: [0, 1, 2],
+    nowrap: [0, 1, 2, 4],
     chips(rs) {
       const ns = rs.filter(r => r.note);
       if (!ns.length) return "";
-      const did = ns.filter(r => String(r.note.data?.yatta || "").trim() || String(r.note.data?.wakatta || "").trim()).length;
+      const did = ns.filter(r => Number(r.note.data?.at) > 1).length;
+      const all = ns.filter(r => r5AllDone(r.l05?.data || {}, r.note.data || {})).length;
       const late = ns.filter(r => Number(r.note.data?.delay) >= 2).length;
-      return `<span class="hint">冬休み：</span><span class="mchip">記録あり <b>${did}</b></span><span class="mchip zero">2回以上延ばした <b>${late}</b></span>`;
+      return `<span class="hint">冬休み：</span><span class="mchip">1つ以上やった <b>${did}</b></span><span class="mchip">全部やった <b>${all}</b></span><span class="mchip zero">2回以上延ばした <b>${late}</b></span>`;
     },
     detail(r) {
-      const d = r.note?.data || {}, p = r.l05?.data || {};
+      const d = r.note?.data || {}, p = r.l05?.data || {}, st = r5Steps(p, d), at = Math.max(1, Number(d.at) || 1);
+      const rows = st.map((s, i) => {
+        const n = i + 1, state = n < at ? `✓ ${esc(fmtDate(d[`t${n}`]) || "")}` : n === at ? "いま" : "";
+        return `<div class="tc-row"><span>${maru(i)} ${esc(s.t)}${s.changed ? `<br><small>（第5回：${esc(s.orig)}）</small>` : ""}</span><b>${state ? `${state}<br>` : ""}${(n <= at && br(d[`m${n}`])) || (n < at ? "（メモなし）" : "—")}</b></div>`;
+      }).join("");
       return `
-        ${planCardHtml(p, esc)}
-        <div class="tc-row"><span>次の一歩の日</span><b>${d.zenbu ? "計画は全部やった" : esc(fmtDate(d.next ?? p.ippo) || "—")}${d.delay ? `（延ばした：${esc(d.delay)}回）` : ""}</b></div>
-        <div class="tc-row"><span>やったこと</span><b>${br(d.yatta) || "—"}</b></div>
-        <div class="tc-row"><span>分かったこと</span><b>${br(d.wakatta) || "—"}</b></div>
+        ${planCardHtml(p, esc, { done: Math.min(at - 1, planSteps(p).length) })}
+        ${rows}
+        ${d.delay ? `<div class="tc-row"><span>延ばした</span><b>${esc(d.delay)}回</b></div>` : ""}
+        ${item(d, "hikaku", "予想と比べると")}
+        <div class="tc-row"><span>なぜそう言える</span><b>${br(d.zure) || "—"}</b></div>
         <div class="tc-row"><span>気になったこと</span><b>${br(d.kini) || "—"}</b></div>
-        ${item(d, "zure", "予想と比べて")}${item(d, "kabe", "壁（AIに相談）")}`;
+        ${d.kabe ? item(d, "kabe", "壁（AIに相談）") : ""}`;
     },
-    csvHead: ["確かめる問い", "調べ方", "次の一歩の日", "延ばした回数", "全部やった", "やったこと", "分かったこと", "気になったこと", "予想と比べて", "壁（AIに相談）"],
+    csvHead: ["確かめる問い", "調べ方", "やったこと（日付・メモ）", "いまのやること", "延ばした回数", "全部やった", "予想と比べると", "なぜそう言える", "気になったこと", "壁（AIに相談）"],
     csvRow: r => {
-      const d = r.note?.data || {}, p = r.l05?.data || {};
-      return [p.toi, p.houhou, d.next ?? p.ippo, d.delay || 0, d.zenbu ? "○" : "", d.yatta, d.wakatta, d.kini, d.zure, d.kabe];
+      const d = r.note?.data || {}, p = r.l05?.data || {}, st = r5Steps(p, d), at = Math.max(1, Number(d.at) || 1);
+      const done = st.slice(0, at - 1).map((s, i) => `${maru(i)}${d[`t${i + 1}`] ? d[`t${i + 1}`] + " " : ""}${s.t}：${String(d[`m${i + 1}`] || "").replace(/\s+/g, " ").trim()}`).join("\n");
+      return [p.toi, p.houhou, done, r5AllDone(p, d) ? "" : `${at}/${st.length}`, d.delay || 0, r5AllDone(p, d) ? "○" : "", d.hikaku, d.zure, d.kini, d.kabe];
     }
   }
 };
@@ -800,9 +811,13 @@ export function mountTeacher({ be, app, dlg }) {
           ...(s5 === 5 ? { y1: "（例）計算問題を作って、友だち1人で試す", y2: "（例）家族とクラスの友だちにお願いする", d2: "2026-12-22", y3: "（例）無音と雑音で、解く時間をはかる", y4: "（例）表にまとめて、予想と比べる", d4: "2027-01-10", kettei: 1 } : {}), tk1: 1, tk2: "（例）家族3人くらいでできるように、計画を小さくして。",
           } });
       if (s5 !== 5 || i % 5 === 0) continue;
-      nt.push({ uid, lesson: "R05", step: 0, submitted: i % 2 === 0, updatedAt: new Date(Date.now() - (i % 8) * 60000),
-        data: { next: `2026-12-${22 + (i % 8)}`, asked: `2026-12-${20 + (i % 8)}`, delay: i % 7 === 3 ? 2 : i % 3 === 0 ? 1 : 0,
-          yatta: "（例）12/26 家族3人に、無音と雑音で計算問題", wakatta: "（例）3人中2人は雑音のほうが速かった", kini: "（例）音の大きさで変わる？" } });
+      nt.push({ uid, lesson: "R05", step: i % 2 === 0 ? 1 : 0, submitted: i % 4 === 0, updatedAt: new Date(Date.now() - (i % 8) * 60000),
+        data: { at: i % 2 === 0 ? 5 : 2 + (i % 3), delay: i % 7 === 3 ? 2 : i % 3 === 0 ? 1 : 0,
+          t1: "2026-12-21", m1: "（例）計算問題を20問作って、友だち1人に試した。5分くらいで終わる量だった",
+          t2: "2026-12-23", m2: "（例）家族3人とクラスの友だち2人にお願いできた",
+          t3: "2026-12-27", m3: "（例）3人中2人は雑音のほうが速かった。音が大きすぎると遅くなると言われた",
+          t4: "2027-01-08", m4: "（例）表にした。雑音ありのほうが平均で30秒速かった",
+          ...(i % 2 === 0 ? { hikaku: "一部当たり", zure: "（例）5人中3人は雑音ありのほうが速かったが、2人は遅くなった", kini: "（例）音の大きさで変わる？\n音楽だったらどうなる？" } : {}) } });
     }
     return [st, nt];
   }

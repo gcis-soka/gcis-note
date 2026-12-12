@@ -63,6 +63,7 @@ await t("他人の R04 は読めない", () => assertFails(getDoc(doc(s1, "notes
 await t("自分の L05（第5回）を書ける", () => assertSucceeds(setDoc(doc(s1, "notes", S1.uid + "_L05"), note(S1, { lesson: "L05", data: { houhou: "アンケート", ippo: "2026-12-26", kaeta: "相手を家族にした" } }))));
 await t("他人の L05 は読めない", () => assertFails(getDoc(doc(s1, "notes", S2.uid + "_L05"))));
 await t("自分の R05（冬休み）を書ける", () => assertSucceeds(setDoc(doc(s1, "notes", S1.uid + "_R05"), note(S1, { lesson: "R05", step: 0, data: { next: "2026-12-28", asked: "2026-12-26", delay: 1, wakatta: "分かった" } }))));
+await t("R05：やることごとの記録（t1〜t10・m1〜m10）と直したやること（kae の入れ子）を書ける", () => assertSucceeds(setDoc(doc(s1, "notes", S1.uid + "_R05"), note(S1, { lesson: "R05", step: 1, data: { at: 3, t1: "2026-12-24", m1: "メモ", t2: "2026-12-27", m2: "メモ2", kae: { "3": "直したやること" }, hikaku: "一部当たり", zure: "理由", kini: "気になる" } }))));
 await t("他人の R05 は読めない", () => assertFails(getDoc(doc(s1, "notes", S2.uid + "_R05"))));
 await t("ID と回がちがうノートは書けない（L05 の ID に R05）", () => assertFails(setDoc(doc(s1, "notes", S1.uid + "_L05"), note(S1, { lesson: "R05" }))));
 await t("まだないステージ（R06）は書けない", () => assertFails(setDoc(doc(s1, "notes", S1.uid + "_R06"), note(S1, { lesson: "R06" }))));
