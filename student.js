@@ -1,5 +1,5 @@
 // 生徒画面の枠：ホーム・クラスと番号・保存・画面の切り替え
-// ステージ（前のステージを提出すると次が出る）の中身は l01.js・r01.js・l02.js・r02.js・l03.js・r03.js・l04.js … に書く
+// ステージ（前のステージを提出すると次が出る）の中身は l01.js・r01.js・l02.js・r02.js・l03.js・r03.js・l04.js・r04.js・l05.js・r05.js に書く
 import {
   escapeHtml, kiOf, classLabel, openGemini, chatUrlOf, chatUrlProblem, snapKeys, snapFirst, quest,
   CLASSES, MAX_NUMBER, TEST_CLASS
@@ -12,10 +12,12 @@ import { L03 } from "./l03.js";
 import { R03 } from "./r03.js";
 import { L04 } from "./l04.js";
 import { R04 } from "./r04.js";
+import { L05 } from "./l05.js";
+import { R05 } from "./r05.js";
 import { checkUpdate, updatePending, reloadInto, takeResume } from "./update.js";
 
 // ステージの順。足すときはここに並べる（teacher.js の VIEWS・firestore.rules の lesson も足す）
-const LESSONS = [L01, R01, L02, R02, L03, R03, L04, R04];
+const LESSONS = [L01, R01, L02, R02, L03, R03, L04, R04, L05, R05];
 const stageLabel = L => L.no ? `第${L.no}回` : L.quest ? quest(L.quest) : "";
 const MAP = ["気になる", "一歩", "文献", "問い", "計画", "着手", "RQ"];
 const SHORT_MSG = "思いついたことを、もう少しだけ足してみよう（いつ？どんなとき？）";
@@ -141,8 +143,22 @@ export function mountStudent({ be, user, app, asTeacher }) {
     </figure>`;
 
   // AIに送る文の箱。この回のチャットのURL（chatUrl）を最初に預かり、以後は「このチャットに戻る」で必ず同じチャットを開く
-  function promptBox(text, { first = false } = {}) {
+  // mid：AIの文とボタンの間に入れるもの（第5回のお助けワード。12/9 先生：流れ作業でコピーする生徒も、通り道なら目に入る）
+  // noUrl：チャットのURLを預からない（第5回：計画案をアプリに貼るので、戻る必要がない。図と欄を出さず画面を短く）
+  function promptBox(text, { first = false, mid = "", noUrl = false } = {}) {
     promptOnScreen = true;
+    if (noUrl) return `
+      <div class="prompt">
+        <div class="prompt-head">AIに送る文（自動でできています）</div>
+        <pre class="prompt-text">${escapeHtml(text)}</pre>
+        ${mid}
+        ${first ? snapFirst("Gemini") : ""}
+        <div class="prompt-actions">
+          <button class="btn" data-copy>コピーする</button>
+          <button class="btn ghost" data-gemini>${first ? "Geminiを右半分に開く ↗" : "Geminiの窓に戻る ↗"}</button>
+        </div>
+        <p class="note" data-gemini-msg>開いたGeminiに貼って送ろう。</p>
+      </div>`;
     const urlHere = ++promptCount === 1; // URLの欄は、この画面の1個目の箱にだけ（2か所あると迷うため）
     const need = cur.needChat ? `<b>URLを貼ると「次へ」が押せます。</b>` : "";
     const link = chatUrlOf(note().data.chatUrl), keys = snapKeys();
@@ -150,6 +166,7 @@ export function mountStudent({ be, user, app, asTeacher }) {
       <div class="prompt ${link ? "has-link" : ""}">
         <div class="prompt-head">AIに送る文（自動でできています）</div>
         <pre class="prompt-text">${escapeHtml(text)}</pre>
+        ${mid}
         ${first ? `<div class="if-nolink">${snapFirst("Gemini")}</div>` : ""}
         <div class="prompt-actions">
           <button class="btn" data-copy>コピーする</button>
@@ -248,7 +265,7 @@ export function mountStudent({ be, user, app, asTeacher }) {
     document.getElementById("edit")?.addEventListener("click", renderProfile);
   }
 
-  function renderHome() {
+  function renderHome(flash = "") {
     cur = null; atHome = true;
     // 地図：提出済みの回の次、または開いている回の位置を光らせる
     const at = Math.min(MAP.length - 1, Math.max(0, ...LESSONS.map(L =>
@@ -275,7 +292,7 @@ export function mountStudent({ be, user, app, asTeacher }) {
           <button class="btn ${state === "now" ? "primary" : state === "done" ? "ghost" : "ghost"}" data-open="${L.id}">${n.submitted ? "見なおす" : started ? "つづきから" : "はじめる"} →</button>
         </section>`;
     });
-    app.innerHTML = `
+    app.innerHTML = `${flash ? `<p class="okmsg home-flash">${escapeHtml(flash)}</p>` : ""}
       <section class="card hero">
         <p class="eyebrow">ゴール</p>
         <h2>1月に「もっと知りたい」と思える、自分の問いを持っている</h2>
@@ -384,6 +401,7 @@ export function mountStudent({ be, user, app, asTeacher }) {
     let msg = "";
     if (!canGo(n.step, c)) {
       if (cur.needChat && promptOnScreen && !chatUrlOf(n.data.chatUrl)) msg = "この回のチャットのURLが貼れたら、次へ進もう";
+      else if (cur.needMsg?.(n.step, c)) msg = escapeHtml(cur.needMsg(n.step, c)); // 文をまるごと決めたいとき（第5回「貼れたら」）
       else {
         const miss = cur.need?.(n.step, c) || [];
         if (miss.length) msg = `${miss.map(m => escapeHtml(m)).join("と")}が書けたら、次へ進もう`;
@@ -496,7 +514,12 @@ export function mountStudent({ be, user, app, asTeacher }) {
     if (!go) return;
     const to = Number(go.dataset.go), n = note();
     if (to >= cur.steps.length) { // 提出
-      if (!n.submitted) { n.submitted = true; await saveNow(true); renderStep(cur.steps.length - 1); }
+      if (!n.submitted) {
+        n.submitted = true; await saveNow(true);
+        // 1画面だけのステージ（Quest）は、同じ画面に戻さずホームへ（12/9 先生：提出したのに同じ画面に戻ると、出せたか分かりにくい）
+        if (cur.steps.length === 1) { renderHome(`${stageLabel(cur)}を提出しました ✓　直すときは「見なおす」から開けます`); window.scrollTo(0, 0); }
+        else renderStep(cur.steps.length - 1);
+      }
       else { await saveNow(); renderHome(); }
       maybeUpdate();
       return;
