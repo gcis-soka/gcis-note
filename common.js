@@ -235,6 +235,11 @@ export async function createBackend() {
         notes: ns.flatMap(q => q.docs.map(d => ({ id: d.id, ...d.data(), updatedAt: toDate(d.data().updatedAt), submittedAt: toDate(d.data().submittedAt) })))
       };
     },
+    // 教員用：運用の記録（開発版：本番からデータを写した日時 ops/copyShape）
+    async getOps(id) {
+      const s = await fs.getDoc(fs.doc(db, "ops", id));
+      return s.exists() ? { ...s.data(), at: toDate(s.data().at) } : null;
+    },
     // 教員用：期ごとの設定（成績用の進度表の集計など）。settings/{期}（期なしは "x"）
     async getSettings(ki) {
       const s = await fs.getDoc(fs.doc(db, "settings", ki || "x"));
@@ -272,6 +277,7 @@ function demoBackend() {
       return { rank: others.filter(x => x > n).length + 1, total: others.length + 1 };
     },
     watchGroup() { return () => {}; },
+    async getOps() { return null; },
     async getSettings(ki) { return settings[ki || "x"] ? JSON.parse(JSON.stringify(settings[ki || "x"])) : null; },
     async saveTallies(ki, tallies) { settings[ki || "x"] = { tallies: JSON.parse(JSON.stringify(tallies)) }; }
   };

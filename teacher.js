@@ -1,12 +1,14 @@
 // 教員画面：期・クラス・回ごとの進み具合（リアルタイム）＋学年まとめ（読み込みは1回・読み直しボタン）
 import {
   escapeHtml, classLabel as baseClassLabel, kiLabel, firstYearKi, methodOf, lsGet, lsSet, quest, classSize,
-  CLASSES, TEST_CLASS, METHODS, PICK_N, listOf, booksOf, doiOf, memoText
+  CLASSES, TEST_CLASS, METHODS, PICK_N, listOf, booksOf, doiOf, memoText, isDevSite
 } from "./common.js";
 import { planCardHtml, fmtDate, miruLabel, planSteps, maru } from "./l05.js";
 import { r5Steps, r5AllDone } from "./r05.js";
 import { openTally } from "./tally.js";
 
+// 開発版の「本番のデータを写す」：GitHub の copy-shape のページ（右の「Run workflow」→ Branch：main → Run）
+const COPY_URL = "https://github.com/gcis-soka/gcis-note/actions/workflows/copy-shape.yml";
 const GRADE = -1; // 「学年」タブ（全クラスのまとめ）
 const classLabel = c => c === GRADE ? "学年" : baseClassLabel(c);
 
@@ -451,6 +453,8 @@ export function mountTeacher({ be, app, dlg }) {
           <div class="t-actions"><span class="lesson-tabs">${LESSON_IDS.map(id =>
             `<button class="tab ${id === lesson ? "on" : ""}" data-lesson="${id}">${VIEWS[id].tab}</button>`).join("")}</span><button class="btn ghost small" id="csv">CSVで保存</button><button class="btn ghost small" id="tally" ${cls === TEST_CLASS ? "disabled" : ""}>成績用の進度表</button></div>
         </div>
+        ${isDevSite ? `<p class="hint dev-copy" id="devcopy">開発版のデータ：<span id="devcopy-at">確かめています…</span>
+          <a class="btn ghost small" href="${COPY_URL}" target="_blank" rel="noopener">本番のデータを写す ↗</a></p>` : ""}
         ${cls === TEST_CLASS ? `<p class="hint">テスト：期を問わず表示します（アドレス順）。先生が「生徒画面へ」で入力したものもここに出ます。</p>` : ""}
         ${cls === GRADE ? `<p class="hint">学年まとめ：選んだ回を出せていない人（まだログインしていない人も含む）を、1人1行でクラス・番号順に出します。自動では更新しないので、最新にするときは「読み直す」。クラス名を押すとそのクラスの表に移ります。</p>` : ""}
         <div id="summary" class="summary"></div>
@@ -467,8 +471,20 @@ export function mountTeacher({ be, app, dlg }) {
     });
     document.getElementById("ki").onchange = e => { ki = e.target.value; lsSet("gcis_t_ki", ki); watch(); };
     document.getElementById("csv").onclick = downloadCsv;
+    if (isDevSite) showCopied();
     document.getElementById("tally").onclick = () => openTally({ be, dlg, ki, views: VIEWS, ids: LESSON_IDS,
       demoGrade: () => { const all = CLASSES.map(c => demoData(c)); return { students: all.flatMap(x => x[0]), notes: all.flatMap(x => x[1]) }; } });
+  }
+
+  // 開発版：本番からいつ写したか（ops/copyShape）。写すのは GitHub の copy-shape（Run workflow → Branch：main → Run）
+  async function showCopied() {
+    const el = document.getElementById("devcopy-at"); if (!el) return;
+    let o = null;
+    try { o = be.demo ? null : await be.getOps("copyShape"); } catch (e) { console.error(e); }
+    const t = document.getElementById("devcopy-at"); if (!t) return;
+    t.textContent = o?.at
+      ? `${o.at.toLocaleString("ja-JP", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })} に本番から写したもの（生徒 ${o.students ?? "?"}人・名前とアドレスは架空）`
+      : "本番から写した記録がまだありません（12/16 より前に写したものは、名前・アドレスが本物のまま）";
   }
 
   function rows() {

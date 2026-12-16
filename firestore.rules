@@ -70,6 +70,12 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // 運用の記録（開発版：本番からデータを写した日時。tools/copy-shape.mjs が管理者の権限で書く）。教員は読むだけ
+    match /ops/{id} {
+      allow read: if isTeacher();
+      allow write: if false;
+    }
+
     // 各ステージのノート（ID は「uid_L01」「uid_R01」の形。L＝授業の回、R＝Quest の結果）
     match /notes/{noteId} {
       allow read: if isTeacher()
