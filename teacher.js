@@ -5,6 +5,7 @@ import {
 } from "./common.js";
 import { planCardHtml, fmtDate, miruLabel, planSteps, maru } from "./l05.js";
 import { r5Steps, r5AllDone } from "./r05.js";
+import { openTally } from "./tally.js";
 
 const GRADE = -1; // 「学年」タブ（全クラスのまとめ）
 const classLabel = c => c === GRADE ? "学年" : baseClassLabel(c);
@@ -448,7 +449,7 @@ export function mountTeacher({ be, app, dlg }) {
         <div class="t-head">
           <div class="tabs"><select id="ki" class="ki" ${cls === TEST_CLASS ? "disabled" : ""}>${kiOpts}</select>${tabs}</div>
           <div class="t-actions"><span class="lesson-tabs">${LESSON_IDS.map(id =>
-            `<button class="tab ${id === lesson ? "on" : ""}" data-lesson="${id}">${VIEWS[id].tab}</button>`).join("")}</span><button class="btn ghost small" id="csv">CSVで保存</button></div>
+            `<button class="tab ${id === lesson ? "on" : ""}" data-lesson="${id}">${VIEWS[id].tab}</button>`).join("")}</span><button class="btn ghost small" id="csv">CSVで保存</button><button class="btn ghost small" id="tally" ${cls === TEST_CLASS ? "disabled" : ""}>成績用の進度表</button></div>
         </div>
         ${cls === TEST_CLASS ? `<p class="hint">テスト：期を問わず表示します（アドレス順）。先生が「生徒画面へ」で入力したものもここに出ます。</p>` : ""}
         ${cls === GRADE ? `<p class="hint">学年まとめ：選んだ回を出せていない人（まだログインしていない人も含む）を、1人1行でクラス・番号順に出します。自動では更新しないので、最新にするときは「読み直す」。クラス名を押すとそのクラスの表に移ります。</p>` : ""}
@@ -466,6 +467,8 @@ export function mountTeacher({ be, app, dlg }) {
     });
     document.getElementById("ki").onchange = e => { ki = e.target.value; lsSet("gcis_t_ki", ki); watch(); };
     document.getElementById("csv").onclick = downloadCsv;
+    document.getElementById("tally").onclick = () => openTally({ be, dlg, ki, views: VIEWS, ids: LESSON_IDS,
+      demoGrade: () => { const all = CLASSES.map(c => demoData(c)); return { students: all.flatMap(x => x[0]), notes: all.flatMap(x => x[1]) }; } });
   }
 
   function rows() {

@@ -231,8 +231,17 @@ export async function createBackend() {
       ]);
       return {
         students: s.docs.map(d => ({ uid: d.id, ...d.data() })),
-        notes: ns.flatMap(q => q.docs.map(d => ({ id: d.id, ...d.data(), updatedAt: toDate(d.data().updatedAt) })))
+        notes: ns.flatMap(q => q.docs.map(d => ({ id: d.id, ...d.data(), updatedAt: toDate(d.data().updatedAt), submittedAt: toDate(d.data().submittedAt) })))
       };
+    },
+    // 教員用：期ごとの設定（成績用の進度表の集計など）。settings/{期}（期なしは "x"）
+    async getSettings(ki) {
+      const s = await fs.getDoc(fs.doc(db, "settings", ki || "x"));
+      return s.exists() ? s.data() : null;
+    },
+    async saveTallies(ki, tallies) {
+      await fs.setDoc(fs.doc(db, "settings", ki || "x"),
+        { tallies, updatedBy: auth.currentUser?.email || "", updatedAt: fs.serverTimestamp() }, { merge: true });
     }
   };
 }
@@ -240,7 +249,7 @@ export async function createBackend() {
 // デモ：メモリだけ。生徒役と教員役を切り替えて試せる（入力は保存されない）
 function demoBackend() {
   let user = null;
-  const profiles = {}, notes = {};
+  const profiles = {}, notes = {}, settings = {};
   let listener = () => {};
   return {
     demo: true,
@@ -261,7 +270,9 @@ function demoBackend() {
       const others = Array.from({ length: 160 }, (_, i) => Math.max(0, Math.round(12 + 6 * Math.sin(i * 1.7) + (i % 7) - 3)));
       return { rank: others.filter(x => x > n).length + 1, total: others.length + 1 };
     },
-    watchGroup() { return () => {}; }
+    watchGroup() { return () => {}; },
+    async getSettings(ki) { return settings[ki || "x"] ? JSON.parse(JSON.stringify(settings[ki || "x"])) : null; },
+    async saveTallies(ki, tallies) { settings[ki || "x"] = { tallies: JSON.parse(JSON.stringify(tallies)) }; }
   };
 }
 

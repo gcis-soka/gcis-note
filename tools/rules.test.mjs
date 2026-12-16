@@ -101,8 +101,20 @@ await t("自分のテストノート（第2回）を書ける", () => assertSucc
 await t("テストの問いの数は「t」に書ける", () => assertSucceeds(setDoc(doc(tdb, "counts", "t", "L04", T.uid), { n: 4, updatedAt: serverTimestamp() })));
 await t("生徒の期には書けない", () => assertFails(setDoc(doc(tdb, "counts", "59", "L04", T.uid), { n: 4, updatedAt: serverTimestamp() })));
 await t("生徒のノートは書き換えられない", () => assertFails(setDoc(doc(tdb, "notes", S2.uid + "_L01"), note(S2, { number: 13, step: 4 }))));
+const tally = { id: "a", name: "2学期", lessons: ["L01", "R01"], due: "2026-12-21T23:59" };
+const sets = (o = {}) => ({ tallies: [tally], updatedBy: T.email, updatedAt: serverTimestamp(), ...o });
+await t("期ごとの設定（進度表の集計）を書ける", () => assertSucceeds(setDoc(doc(tdb, "settings", "59"), sets())));
+await t("期ごとの設定を読める", () => assertSucceeds(getDoc(doc(tdb, "settings", "59"))));
+await t("期なしの設定は「x」に書ける", () => assertSucceeds(setDoc(doc(tdb, "settings", "x"), sets())));
+await t("期でない名前の設定は書けない", () => assertFails(setDoc(doc(tdb, "settings", "abc"), sets())));
+await t("設定に余計な項目は入れられない", () => assertFails(setDoc(doc(tdb, "settings", "59"), sets({ scores: {} }))));
+await t("設定の書いた人を別の人にできない", () => assertFails(setDoc(doc(tdb, "settings", "59"), sets({ updatedBy: "other@soka.ed.jp" }))));
+await t("集計は20個まで", () => assertFails(setDoc(doc(tdb, "settings", "59"), sets({ tallies: Array(21).fill(tally) }))));
+await t("設定は消せない", () => assertFails(deleteDoc(doc(tdb, "settings", "59"))));
 
 console.log("学校外・未確認");
+await t("生徒は設定を読めない", () => assertFails(getDoc(doc(s1, "settings", "59"))));
+await t("生徒は設定を書けない", () => assertFails(setDoc(doc(s1, "settings", "59"), { tallies: [], updatedBy: S1.email, updatedAt: serverTimestamp() })));
 await t("学校外のアカウントは読めない", () => assertFails(getDoc(doc(as(X), "notes", S2.uid + "_L01"))));
 await t("学校外のアカウントはプロフィールを作れない", () => assertFails(setDoc(doc(as(X), "students", X.uid), prof(X, { ki: "" }))));
 await t("メール未確認の生徒は書けない", () => assertFails(setDoc(doc(as(S1, false), "notes", S1.uid + "_L01"), note(S1))));
