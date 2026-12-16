@@ -15,6 +15,7 @@ GCIS（Global Citizenship Inquiry Studies）の個人探究で使う、生徒用
 | `student.js` | 生徒画面の枠（ホーム・クラスと番号・保存・画面の切り替え） |
 | `l01.js` / `r01.js` / `l02.js` / `r02.js` / `l03.js` / `r03.js` / `l04.js` / `r04.js` / `l05.js` / `r05.js` | 各ステージの中身（画面・プロンプト・次へ進める条件）。L＝授業の回、R＝Quest の結果。足すときはファイルを作り、student.js の LESSONS・teacher.js の VIEWS・firestore.rules の lesson に足す |
 | `teacher.js` | 教員画面 |
+| `tally.js` | 教員画面の「成績用の進度表」（数えるステージと締め切りを集計として保存し、締め切りまでの提出数を1人1行で出す。表はコピーしてスプレッドシートに貼る） |
 | `teacher.html` | トップへ移動するだけ |
 | `common.js` | 共通（ログイン・保存・ドメインの設定） |
 | `themes.js` | テーマの例（入口B）。年度が変わったら差し替える |
@@ -37,7 +38,7 @@ GCIS（Global Citizenship Inquiry Studies）の個人探究で使う、生徒用
 `RELEASE.md` を見る。授業のある月曜日は本番に出さない（自動で止まる）。
 
 ## データ（Firestore）
-- `students/{uid}`：email・ki（期＝アドレスの頭2桁、数字でなければ空）・class（0〜8、0はテスト）・number（教員のテストは0）・createdAt・updatedAt
+- `students/{uid}`：email・name（Google の表示名。生徒が開いたときに入る・変わったら直す。12/16〜）・ki（期＝アドレスの頭2桁、数字でなければ空）・class（0〜8、0はテスト）・number（教員のテストは0）・createdAt・updatedAt
 - `notes/{uid}_L01`・`_R01`・`_L02`・`_R02`・`_L03`・`_R03`・`_L04`・`_R04`・`_L05`・`_R05`：uid・lesson・ki・class・number・step（0〜4）・submitted・data（入力内容）・updatedAt・submittedAt
 - data（L01）：route（A＝3つの質問／B＝テーマの例／C＝やりたいことから。Cはキーワードの画面をとばす）・odai1〜3・theme・themeWhere・yaritai・yaritaiWhy（入口C）・kw1〜3・setsu（説）・hikkakari（ひっかかり）・ippo・ippoDate・yosou・geminiLink
 - data（R01＝Quest 1 の結果）：did（やった／まだ）・yatta・mita（見たこと・数字）・kanji（感じたこと）・iikire（言い切れないこと）・yarunara（まだの人：やるとしたら）
@@ -49,11 +50,14 @@ GCIS（Global Citizenship Inquiry Studies）の個人探究で使う、生徒用
 - data（R04＝Quest 4：2人に聞いてみる）：sensei・sYosou・sHow（先生）／tomo・tYosou・tHow（友だち・家族）／kini（気になったこと）。前の版（序の口）の did・yatta・wakatta・zure・hirogeru・yarunara も残す
 - data（L05＝第5回：調べ方を選んで、冬休みの計画を立てる）：seeded・toi・yosou（第4回から写して直せる）・chatUrl・aian（AIがまとめた計画案。貼れたら次へ）・tk1（①②を送った）・tk2（ツッコミ②の文）・houhou（文献・データ／アンケート／インタビュー／実験・観察／その他）・houhouEtc（その他の調べ方）・dare・miru・kuraberu（どうなれば当たり。見出しは調べ方で変わる）・itsu・youi・ippo（一歩の日＝やること①の日 YYYY-MM-DD）・y1〜y10（やることの順番）・d2〜d10（②からの日・目安）・kettei（図を見て「この計画でいく」）・kaeta（12/10 から使わない）・seededOld（旧版の第4回の計画を下書きに入れたか）
 - data（R05＝冬休み。12/12 から2画面：やってみる・まとめる）：at（いまのやること。1＝①。やることの数を超えたら全部やった）・t1〜t10（やった日）・m1〜m10（結果のメモ）・next（「まだ」で決め直した予定の日）・mode（""／mada）・delay（まだ の回数）・kae（冬休みに直したやることの文 { "3": "…" }）・kaeN・kaeText（直している途中）・kabe（壁：AIに相談）・hikaku（予想と比べると？ 当たり／一部当たり／外れ／まだ分からない）・zure（なぜそう言える？）・kini（気になったこと）。前の版の yatta・wakatta・zenbu・asked は使わない
+- `ops/copyShape`：開発版だけ。本番から写した日時（at）・生徒数・ノート数（tools/copy-shape.mjs が書く。教員は読むだけ）。開発版の教員画面に「本番のデータを写す ↗」（GitHub の copy-shape を開く）と並べて出す
+- `settings/{期}`（期なしは `x`）：教員だけが読み書き。tallies（成績用の進度表の集計 [{id, name, lessons:["L01"…], due:"YYYY-MM-DDTHH:MM"（日本時間）}]、20個まで）・updatedBy・updatedAt。生徒の名前や成績は置かない
+- 進度表は submittedAt（最初に提出した時刻。提出後に直しても変わらない）が締め切りまでのものを数える。締め切りのあとに押しても同じ結果
 - `counts/{期}/{回}/{uid}`：第4回の問いの数（n）だけ。学年の順位を数えるため同じ期の生徒どうしで読める（名前は置かない）。期なしは `x`、教員のテストは `t`
 - 問いの7種類（教科書 p.44）は l04.js の QTYPES
 - ステージは L01 → R01 → L02 → R02 → L03 → R03 → L04 → R04 → L05 → R05 の順。前を提出すると次がホームに出る（それまでは出ない）。先生の「テスト」では全部出る。提出後も直せる
 - 授業の外でやってくることは「Quest 1, 2 …」と呼ぶ（common.js の quest）
-- 生徒は自分のデータだけ、教員は全員のデータを読める。教員が書けるのは自分の「テスト」だけ。
+- 生徒は自分のデータだけ、教員は全員のデータを読める。教員が書けるのは自分の「テスト」と、期ごとの設定（settings）だけ。
 
 生徒の個人データはこのリポジトリには置きません（Firebase にだけ保存されます）。
 - 学校図書館の蔵書検索のURLは common.js の LIBRARY_URL（今はダミー）

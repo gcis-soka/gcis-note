@@ -23,6 +23,8 @@ const MAP = ["気になる", "一歩", "文献", "問い", "計画", "着手", "
 const SHORT_MSG = "思いついたことを、もう少しだけ足してみよう（いつ？どんなとき？）";
 const QMARK_MSG = "最後を「？」にしてみよう";
 const blank = () => ({ step: 0, submitted: false, data: {} });
+// Google の表示名（学校のアカウントなら氏名）。60字まで（firestore.rules と同じ）
+const nameOf = user => String(user?.displayName || "").trim().slice(0, 60);
 
 export function mountStudent({ be, user, app, asTeacher }) {
   const saveBadge = document.getElementById("save");
@@ -239,7 +241,7 @@ export function mountStudent({ be, user, app, asTeacher }) {
     ok.onclick = async () => {
       ok.disabled = true;
       const isNew = !profile;
-      profile = { email: user.email, ki: kiOf(user.email), class: Number(c.value), number: Number(n.value) };
+      profile = { email: user.email, ki: kiOf(user.email), class: Number(c.value), number: Number(n.value), name: nameOf(user) };
       try {
         await be.saveProfile(user.uid, profile, isNew);
         if (!isNew) { // ノート側のクラス・番号も合わせる（書いたことのある回だけ）
@@ -549,8 +551,9 @@ export function mountStudent({ be, user, app, asTeacher }) {
           await be.saveProfile(user.uid, want, !profile);
         }
         profile = want;
-      } else if (profile && profile.ki !== ki) { // 第1版のプロフィールに期を足す
-        profile = { ...profile, email: user.email, ki };
+      } else if (profile && (profile.ki !== ki || (nameOf(user) && profile.name !== nameOf(user)))) {
+        // 第1版のプロフィールに期を足す／Google の表示名（氏名）を足す・変わったら直す（12/16：成績用の進度表に名前を出すため）
+        profile = { ...profile, email: user.email, ki, name: nameOf(user) || profile.name || "" };
         await be.saveProfile(user.uid, profile, false);
       }
     } catch (e) { console.error(e); }

@@ -2,7 +2,7 @@ rules_version = '2';
 // 探究ノート（GCIS）の Firestore ルール（第2版・ステージ10＝冬休み まで）
 // Firebase コンソール → Firestore Database → ルール に全文を貼って「公開」する
 // 生徒：@tokyo.soka.ed.jp … 自分のデータだけ読み書きできる
-// 教員：@soka.ed.jp      … 全員のデータを読める。書けるのは自分の「テスト」だけ
+// 教員：@soka.ed.jp      … 全員のデータを読める。書けるのは自分の「テスト」と、期ごとの設定（settings）だけ
 // 期（ki）：アドレスの頭2桁（例 "59"）。数字で始まらないアドレスは ""
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -33,7 +33,8 @@ service cloud.firestore {
     match /students/{uid} {
       allow read: if isTeacher() || (isStudent() && request.auth.uid == uid);
       allow create, update: if request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['email', 'ki', 'class', 'number', 'createdAt', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['email', 'name', 'ki', 'class', 'number', 'createdAt', 'updatedAt'])
+        && (!('name' in request.resource.data) || (request.resource.data.name is string && request.resource.data.name.size() <= 60))
         && request.resource.data.email == request.auth.token.email
         && validKi(request.resource.data.ki)
         && ((isStudent() && validClass(request.resource.data['class']) && validNumber(request.resource.data.number))
@@ -54,6 +55,25 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['n', 'updatedAt'])
         && request.resource.data.n is int && request.resource.data.n >= 0 && request.resource.data.n <= 500;
       allow delete: if false;
+    }
+
+    // 期ごとの設定（教員だけ。成績用の進度表の集計：何を数えるか・締め切り）。settings/{期}（期なしは "x"）
+    // 生徒の名前や成績は置かない（数えるのは毎回、教員の画面で）
+    match /settings/{ki} {
+      allow read: if isTeacher();
+      allow create, update: if isTeacher()
+        && (ki.matches('^[0-9][0-9]$') || ki == 'x')
+        && request.resource.data.keys().hasOnly(['tallies', 'updatedBy', 'updatedAt'])
+        && request.resource.data.tallies is list
+        && request.resource.data.tallies.size() <= 20
+        && request.resource.data.updatedBy == request.auth.token.email;
+      allow delete: if false;
+    }
+
+    // 運用の記録（開発版：本番からデータを写した日時。tools/copy-shape.mjs が管理者の権限で書く）。教員は読むだけ
+    match /ops/{id} {
+      allow read: if isTeacher();
+      allow write: if false;
     }
 
     // 各ステージのノート（ID は「uid_L01」「uid_R01」の形。L＝授業の回、R＝Quest の結果）

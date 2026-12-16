@@ -184,6 +184,7 @@ export async function createBackend() {
     },
     async saveProfile(uid, p, isNew) {
       const data = { email: p.email, ki: p.ki, class: p.class, number: p.number, updatedAt: fs.serverTimestamp() };
+      if (p.name) data.name = p.name; // Google の表示名（生徒だけ。12/16）
       if (isNew) data.createdAt = fs.serverTimestamp();
       await fs.setDoc(fs.doc(db, "students", uid), data, { merge: true });
     },
@@ -231,8 +232,22 @@ export async function createBackend() {
       ]);
       return {
         students: s.docs.map(d => ({ uid: d.id, ...d.data() })),
-        notes: ns.flatMap(q => q.docs.map(d => ({ id: d.id, ...d.data(), updatedAt: toDate(d.data().updatedAt) })))
+        notes: ns.flatMap(q => q.docs.map(d => ({ id: d.id, ...d.data(), updatedAt: toDate(d.data().updatedAt), submittedAt: toDate(d.data().submittedAt) })))
       };
+    },
+    // 教員用：運用の記録（開発版：本番からデータを写した日時 ops/copyShape）
+    async getOps(id) {
+      const s = await fs.getDoc(fs.doc(db, "ops", id));
+      return s.exists() ? { ...s.data(), at: toDate(s.data().at) } : null;
+    },
+    // 教員用：期ごとの設定（成績用の進度表の集計など）。settings/{期}（期なしは "x"）
+    async getSettings(ki) {
+      const s = await fs.getDoc(fs.doc(db, "settings", ki || "x"));
+      return s.exists() ? s.data() : null;
+    },
+    async saveTallies(ki, tallies) {
+      await fs.setDoc(fs.doc(db, "settings", ki || "x"),
+        { tallies, updatedBy: auth.currentUser?.email || "", updatedAt: fs.serverTimestamp() }, { merge: true });
     }
   };
 }
@@ -240,7 +255,7 @@ export async function createBackend() {
 // デモ：メモリだけ。生徒役と教員役を切り替えて試せる（入力は保存されない）
 function demoBackend() {
   let user = null;
-  const profiles = {}, notes = {};
+  const profiles = {}, notes = {}, settings = {};
   let listener = () => {};
   return {
     demo: true,
@@ -261,7 +276,10 @@ function demoBackend() {
       const others = Array.from({ length: 160 }, (_, i) => Math.max(0, Math.round(12 + 6 * Math.sin(i * 1.7) + (i % 7) - 3)));
       return { rank: others.filter(x => x > n).length + 1, total: others.length + 1 };
     },
-    watchGroup() { return () => {}; }
+    watchGroup() { return () => {}; },
+    async getOps() { return null; },
+    async getSettings(ki) { return settings[ki || "x"] ? JSON.parse(JSON.stringify(settings[ki || "x"])) : null; },
+    async saveTallies(ki, tallies) { settings[ki || "x"] = { tallies: JSON.parse(JSON.stringify(tallies)) }; }
   };
 }
 
