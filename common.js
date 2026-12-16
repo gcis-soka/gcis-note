@@ -184,6 +184,7 @@ export async function createBackend() {
     },
     async saveProfile(uid, p, isNew) {
       const data = { email: p.email, ki: p.ki, class: p.class, number: p.number, updatedAt: fs.serverTimestamp() };
+      if (p.name) data.name = p.name; // Google の表示名（生徒だけ。12/16）
       if (isNew) data.createdAt = fs.serverTimestamp();
       await fs.setDoc(fs.doc(db, "students", uid), data, { merge: true });
     },

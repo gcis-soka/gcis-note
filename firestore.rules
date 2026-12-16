@@ -33,7 +33,8 @@ service cloud.firestore {
     match /students/{uid} {
       allow read: if isTeacher() || (isStudent() && request.auth.uid == uid);
       allow create, update: if request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['email', 'ki', 'class', 'number', 'createdAt', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['email', 'name', 'ki', 'class', 'number', 'createdAt', 'updatedAt'])
+        && (!('name' in request.resource.data) || (request.resource.data.name is string && request.resource.data.name.size() <= 60))
         && request.resource.data.email == request.auth.token.email
         && validKi(request.resource.data.ki)
         && ((isStudent() && validClass(request.resource.data['class']) && validNumber(request.resource.data.number))

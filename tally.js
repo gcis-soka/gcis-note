@@ -152,7 +152,7 @@ export function openTally({ be, dlg, ki, views, ids, demoGrade }) {
     const people = (g.students || []).filter(s => s.ki === ki);
     const rows = people.map(s => {
       const cells = lessons.map(l => stageCell(note[s.uid + "_" + l], due));
-      return { c: s.class, number: s.number, email: s.email || "", cells,
+      return { c: s.class, number: s.number, name: s.name || "", email: s.email || "", cells,
         n: cells.filter(x => x.ok).length, nAll: cells.filter(x => x.sub).length, memo: "" };
     });
     // 番号の重なり・大きすぎる番号（入力ミスの可能性）に印
@@ -164,7 +164,7 @@ export function openTally({ be, dlg, ki, views, ids, demoGrade }) {
         else if (r.number > size) r.memo = `${size}番より大きい番号（入力ミス？）`;
       });
       const have = new Set(mine.map(r => r.number));
-      range(size).filter(n => !have.has(n)).forEach(n => rows.push({ c, number: n, email: "", cells: lessons.map(() => ({ t: "" })), n: 0, nAll: 0, memo: "まだログインしていない" }));
+      range(size).filter(n => !have.has(n)).forEach(n => rows.push({ c, number: n, name: "", email: "", cells: lessons.map(() => ({ t: "" })), n: 0, nAll: 0, memo: "まだログインしていない" }));
     });
     rows.filter(r => r.c === TEST_CLASS).forEach(r => { r.memo = "クラスを「テスト」にしている"; });
     const order = c => c === TEST_CLASS ? 99 : c;
@@ -176,8 +176,8 @@ export function openTally({ be, dlg, ki, views, ids, demoGrade }) {
   function sheet() {
     const r = result, N = r.lessons.length;
     const info = `${r.name}｜${kiLabel(ki)}｜締め切り ${r.due ? fmt(r.due) : "なし（取得した時点）"}｜${fmt(r.at)} に取得`;
-    const head = ["クラス", "番号", "アドレス", ...r.lessons.map(tabOf), `提出数（/${N}）`, "締め切り後も含めた提出数", "メモ"];
-    const body = r.rows.map(x => [classLabel(x.c), x.number, x.email, ...x.cells.map(c => c.t), x.n, x.nAll, x.memo]);
+    const head = ["クラス", "番号", "名前", "アドレス", ...r.lessons.map(tabOf), `提出数（/${N}）`, "締め切り後も含めた提出数", "メモ"];
+    const body = r.rows.map(x => [classLabel(x.c), x.number, x.name, x.email, ...x.cells.map(c => c.t), x.n, x.nAll, x.memo]);
     return { info, head, body, N };
   }
   function outHtml() {
@@ -190,9 +190,9 @@ export function openTally({ be, dlg, ki, views, ids, demoGrade }) {
         ${late ? `<span class="hint">締め切り後に出したステージがある人：${late}人（「遅れ」と表示。提出数には入れない）</span>` : ""}</div>
       <div class="tbl-wrap ty-wrap"><table class="tbl ty-tbl">
         <thead><tr>${head.map(h => `<th>${esc(h)}</th>`).join("")}</tr></thead>
-        <tbody>${body.map(b => `<tr>${b.map((c, i) => `<td class="${i === 2 ? "addr-cell" : "nowrap"}">${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody>
+        <tbody>${body.map(b => `<tr>${b.map((c, i) => `<td class="${i === 3 ? "addr-cell" : "nowrap"}">${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody>
       </table></div>
-      <p class="hint">「表をコピー」を押して、スプレッドシートの左上（A1）を選んで貼りつけ（Ctrl＋V）。1行目は集計の条件、2行目が見出しです。</p>`;
+      <p class="hint">「表をコピー」を押して、スプレッドシートの左上（A1）を選んで貼りつけ（Ctrl＋V）。1行目は集計の条件、2行目が見出しです。名前は Google の表示名で、生徒がアプリを開いたときに入ります（12/16 からあと、まだ開いていない人は空）。</p>`;
   }
 
   async function copy() {

@@ -695,7 +695,7 @@ export function mountTeacher({ be, app, dlg }) {
     dlg.innerHTML = `
       <div class="dlg">
         <div class="dlg-head"><h3>${r.class === TEST_CLASS ? "テスト" : `${kiLabel(r.ki)} ${classLabel(r.class)} ${r.number}番`}　${view().tab}</h3><button class="btn ghost small" id="close">閉じる</button></div>
-        <p class="hint">${escapeHtml(r.email || "")}</p>
+        <p class="hint">${r.name ? `${escapeHtml(r.name)}　` : ""}${escapeHtml(r.email || "")}</p>
         <div class="themecard">${view().detail(r)}</div>
       </div>`;
     dlg.showModal();
