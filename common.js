@@ -168,6 +168,7 @@ export async function createBackend() {
   const auth = authMod.getAuth(app);
   const db = fs.getFirestore(app);
   const toDate = x => x?.toDate?.() || null;
+  const tokenCache = {};
 
   return {
     demo: false,
@@ -178,6 +179,21 @@ export async function createBackend() {
       return authMod.signInWithPopup(auth, provider);
     },
     signOut() { return authMod.signOut(auth); },
+    // 教員用：Google の追加の許可（例：drive.file＝このアプリが作ったファイルだけ扱える）。押したその場で呼ぶ（ポップアップ）
+    // 同じ許可は50分だけ覚えておく（Google の許可は1時間で切れる）
+    async googleToken(scope) {
+      const c = tokenCache[scope];
+      if (c && c.exp > Date.now()) return c.token;
+      const provider = new authMod.GoogleAuthProvider();
+      provider.addScope(scope);
+      provider.setCustomParameters({ login_hint: auth.currentUser?.email || "" });
+      const res = await authMod.reauthenticateWithPopup(auth.currentUser, provider);
+      const token = authMod.GoogleAuthProvider.credentialFromResult(res)?.accessToken;
+      if (!token) throw new Error("no-token");
+      tokenCache[scope] = { token, exp: Date.now() + 50 * 60000 };
+      return token;
+    },
+    forgetGoogleToken(scope) { delete tokenCache[scope]; },
     async getProfile(uid) {
       const s = await fs.getDoc(fs.doc(db, "students", uid));
       return s.exists() ? s.data() : null;
@@ -272,6 +288,8 @@ function demoBackend() {
       return { rank: others.filter(x => x > n).length + 1, total: others.length + 1 };
     },
     watchGroup() { return () => {}; },
+    async googleToken() { throw new Error("demo"); },
+    forgetGoogleToken() {},
     async getSettings(ki) { return settings[ki || "x"] ? JSON.parse(JSON.stringify(settings[ki || "x"])) : null; },
     async saveTallies(ki, tallies) { settings[ki || "x"] = { tallies: JSON.parse(JSON.stringify(tallies)) }; }
   };

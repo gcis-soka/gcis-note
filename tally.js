@@ -3,6 +3,7 @@
 // 押したときに学年全員の提出を読んで、1人1行の表を作る。表はコピーしてスプレッドシートに貼る。
 // 締め切りのあとに押しても、提出した時刻（submittedAt：最初に提出した時刻。直しても変わらない）で判定する。
 import { escapeHtml as esc, classLabel, kiLabel, classSize, CLASSES, TEST_CLASS } from "./common.js";
+import { SHEETS_SCOPE, writeSheet, sheetError } from "./sheets.js";
 
 const MAX_TALLIES = 20; // firestore.rules と同じ
 const newId = () => "t" + Date.now().toString(36);
@@ -29,7 +30,7 @@ export function openTally({ be, dlg, ki, views, ids, demoGrade }) {
   const firstN = ids.indexOf("L05") + 1 || ids.length;
   const blank = () => ({ id: newId(), name: "", lessons: ids.slice(0, firstN), due: "" });
   let tallies = [], sel = null, edit = null, dirty = false;
-  let result = null, busy = false, msg = "", loadErr = "";
+  let result = null, busy = false, msg = "", msgHtml = "", loadErr = "", sheetBusy = false, newFile = false;
   const tabOf = id => views[id]?.tab || id;
 
   async function load() {
@@ -49,7 +50,7 @@ export function openTally({ be, dlg, ki, views, ids, demoGrade }) {
     const t = tallies.find(x => x.id === id);
     sel = t ? t.id : null;
     edit = t ? { ...t, lessons: ids.filter(i => (t.lessons || []).includes(i)) } : blank();
-    dirty = !t; result = null; msg = "";
+    dirty = !t; result = null; msg = ""; msgHtml = ""; newFile = false;
   }
 
   function render() {
@@ -79,9 +80,14 @@ export function openTally({ be, dlg, ki, views, ids, demoGrade }) {
         </div>
         <div class="ty-line ty-run">
           <button class="btn primary" id="ty-build" ${busy || !edit.lessons.length ? "disabled" : ""}>${busy ? "読み込み中…" : "読み込んで表を作る"}</button>
-          ${result ? `<button class="btn primary" id="ty-copy">表をコピー</button>` : ""}
-          <span class="hint" id="ty-msg">${esc(msg)}</span>
+          ${result ? `<button class="btn primary" id="ty-copy">表をコピー</button>
+            <button class="btn" id="ty-sheet" ${sheetBusy ? "disabled" : ""}>${sheetBusy ? "作っています…" : "スプレッドシートに出す"}</button>
+            ${edit.sheet?.id ? `<label class="ty-chk"><input type="checkbox" id="ty-newfile" ${newFile ? "checked" : ""}> 新しいファイルに作る</label>` : ""}` : ""}
+          <span class="hint" id="ty-msg">${msgHtml || esc(msg)}</span>
         </div>
+        ${result ? `<p class="hint">スプレッドシートは先生の Google ドライブに作ります（このアプリが作ったファイルしか触れない許可だけを求めます）。${edit.sheet?.id
+          ? `この集計では<a href="${esc(edit.sheet.url || "")}" target="_blank" rel="noopener">前に作ったファイル ↗</a>に、取得した日時のタブを足します。`
+          : sel && !dirty ? "作ったファイルは集計に覚えておき、次からは同じファイルにタブを足します。" : "集計を保存しておくと、次からは同じファイルにタブを足します（保存しないと毎回新しいファイル）。"}</p>` : ""}
         <div id="ty-out">${result ? outHtml() : ""}</div>
       </div>`;
     if (!dlg.open) dlg.showModal();
@@ -102,22 +108,27 @@ export function openTally({ be, dlg, ki, views, ids, demoGrade }) {
     if ($("ty-del")) $("ty-del").onclick = del;
     $("ty-build").onclick = build;
     if ($("ty-copy")) $("ty-copy").onclick = copy;
+    if ($("ty-sheet")) $("ty-sheet").onclick = toSheet;
+    if ($("ty-newfile")) $("ty-newfile").onchange = e => { newFile = e.target.checked; };
   }
   function touch() {
     dirty = true; result = null;
     const s = dlg.querySelector("#ty-state"); if (s) s.textContent = "まだ保存していません（保存しなくても表は作れます）";
     const b = dlg.querySelector("#ty-save"); if (b) b.classList.replace("ghost", "primary");
     const o = dlg.querySelector("#ty-out"); if (o) o.innerHTML = "";
-    const c = dlg.querySelector("#ty-copy"); if (c) c.remove();
+    ["#ty-copy", "#ty-sheet"].forEach(q => dlg.querySelector(q)?.remove());
+    dlg.querySelector("#ty-newfile")?.closest("label")?.remove();
+    msgHtml = ""; const m = dlg.querySelector("#ty-msg"); if (m) m.textContent = "";
   }
 
   async function save() {
-    const t = { id: edit.id, name: String(edit.name || "").trim().slice(0, 30) || "（名前なし）", lessons: [...edit.lessons], due: edit.due || "" };
+    const t = { id: edit.id, name: String(edit.name || "").trim().slice(0, 30) || "（名前なし）", lessons: [...edit.lessons], due: edit.due || "",
+      ...(edit.sheet?.id ? { sheet: { id: edit.sheet.id, url: edit.sheet.url || "" } } : {}) };
     const next = tallies.some(x => x.id === t.id) ? tallies.map(x => x.id === t.id ? t : x) : [...tallies, t];
     if (next.length > MAX_TALLIES) { msg = `集計は${MAX_TALLIES}個までです。使わないものを消してください。`; render(); return; }
     try {
       await be.saveTallies(ki, next);
-      tallies = next; sel = t.id; edit = { ...t }; dirty = false; msg = "保存しました ✓";
+      tallies = next; sel = t.id; edit = { ...t }; dirty = false; msg = "保存しました ✓"; msgHtml = "";
     } catch (e) { console.error(e); msg = "保存できませんでした（Firestore のルールが最新か確認してください）"; }
     render();
   }
@@ -126,13 +137,13 @@ export function openTally({ be, dlg, ki, views, ids, demoGrade }) {
     if (!b.dataset.armed) { b.dataset.armed = "1"; b.textContent = "本当に消す？ もう一度押すと消えます"; return; }
     const next = tallies.filter(x => x.id !== sel);
     try { await be.saveTallies(ki, next); tallies = next; msg = "消しました"; }
-    catch (e) { console.error(e); msg = "消せませんでした"; render(); return; }
+    catch (e) { console.error(e); msg = "消せませんでした"; msgHtml = ""; render(); return; }
     if (tallies.length) pick(tallies[tallies.length - 1].id); else pick("");
     msg = "消しました"; render();
   }
 
   async function build() {
-    busy = true; msg = ""; render();
+    busy = true; msg = ""; msgHtml = ""; render();
     try {
       const g = be.demo ? demoGrade() : await be.getGrade({ ki }, edit.lessons);
       result = makeTable(g);
@@ -193,6 +204,36 @@ export function openTally({ be, dlg, ki, views, ids, demoGrade }) {
         <tbody>${body.map(b => `<tr>${b.map((c, i) => `<td class="${i === 3 ? "addr-cell" : "nowrap"}">${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody>
       </table></div>
       <p class="hint">「表をコピー」を押して、スプレッドシートの左上（A1）を選んで貼りつけ（Ctrl＋V）。1行目は集計の条件、2行目が見出しです。名前は Google の表示名で、生徒がアプリを開いたときに入ります（12/16 からあと、まだ開いていない人は空）。</p>`;
+  }
+
+  // ③ スプレッドシートに出す。許可のポップアップは押したその場で開く（あとで開くとブロックされる）
+  async function toSheet() {
+    const { info, head, body } = sheet();
+    const r = result, p = Object.fromEntries(new Intl.DateTimeFormat("ja-JP", { timeZone: "Asia/Tokyo", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit", hourCycle: "h23" })
+      .formatToParts(r.at).map(x => [x.type, x.value]));
+    const tab = `${p.month}月${p.day}日 ${p.hour}時${p.minute}分 取得`;
+    const title = `探究ノート 進度表 ${r.name}（${kiLabel(ki)}）`;
+    const reuse = !newFile && edit.sheet?.id ? edit.sheet.id : "";
+    let token;
+    try { token = await be.googleToken(SHEETS_SCOPE); }
+    catch (e) { console.error(e); msg = sheetError(e); msgHtml = ""; render(); return; }
+    sheetBusy = true; msg = ""; msgHtml = ""; render();
+    try {
+      const out = await writeSheet({ token, title, tab, values: [[info], head, ...body], id: reuse });
+      msgHtml = `${out.created ? "スプレッドシートを作りました" : "タブを足しました"} ✓（${body.length}人）<a href="${esc(out.url)}" target="_blank" rel="noopener">開く ↗</a>`;
+      // 保存済みの集計なら、ファイルを覚えておく（次は同じファイルにタブを足す）
+      if (sel && sel === edit.id && !dirty && (out.id !== edit.sheet?.id)) {
+        edit.sheet = { id: out.id, url: `https://docs.google.com/spreadsheets/d/${out.id}/edit` };
+        const next = tallies.map(x => x.id === sel ? { ...x, sheet: edit.sheet } : x);
+        try { await be.saveTallies(ki, next); tallies = next; newFile = false; }
+        catch (e) { console.error(e); msgHtml += "（ファイルを集計に覚えられませんでした）"; }
+      }
+    } catch (e) {
+      console.error(e);
+      if (e?.status === 401) be.forgetGoogleToken(SHEETS_SCOPE);
+      msg = sheetError(e); msgHtml = "";
+    }
+    sheetBusy = false; render();
   }
 
   async function copy() {
