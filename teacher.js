@@ -6,6 +6,7 @@ import {
 import { planCardHtml, fmtDate, miruLabel, planSteps, maru } from "./l05.js";
 import { r5Steps, r5AllDone } from "./r05.js";
 import { openTally } from "./tally.js";
+import { ayumiHtml } from "./ayumi.js";
 
 // 開発版の「本番のデータを写す」：GitHub の copy-shape のページ（右の「Run workflow」→ Branch：main → Run）
 const COPY_URL = "https://github.com/gcis-soka/gcis-note/actions/workflows/copy-shape.yml";
@@ -706,17 +707,37 @@ export function mountTeacher({ be, app, dlg }) {
     ].sort((a, b) => a.n - b.n).map(x => [kiLabel(ki), classLabel(g.c), x.n, x.label, x.email]));
   }
 
+  // 詳細：「この回」と「歩み」（12/17 見取りの窓）。どちらを開くかは覚えておく。‹ › と ←→ で前後の生徒へ
   function showDetail(uid) {
-    const r = rows().find(x => x.uid === uid); if (!r) return;
+    const list = rows(), i = list.findIndex(x => x.uid === uid), r = list[i]; if (!r) return;
+    const tab = lsGet("gcis_t_dtab") === "ayumi" ? "ayumi" : "lesson";
+    const prev = list[i - 1], next = list[i + 1];
+    const who = x => x.class === TEST_CLASS ? (x.number ? `${x.number}番` : "教員") : `${x.number}番`;
     dlg.innerHTML = `
-      <div class="dlg">
-        <div class="dlg-head"><h3>${r.class === TEST_CLASS ? "テスト" : `${kiLabel(r.ki)} ${classLabel(r.class)} ${r.number}番`}　${view().tab}</h3><button class="btn ghost small" id="close">閉じる</button></div>
+      <div class="dlg ${tab === "ayumi" ? "dlg-ayumi" : ""}">
+        <div class="dlg-head"><h3>${r.class === TEST_CLASS ? "テスト" : `${kiLabel(r.ki)} ${classLabel(r.class)} ${r.number}番`}</h3>
+          <span class="dlg-nav"><button class="btn ghost small" id="dprev" ${prev ? "" : "disabled"} title="前の人（←）">‹ ${prev ? esc(who(prev)) : ""}</button><button class="btn ghost small" id="dnext" ${next ? "" : "disabled"} title="次の人（→）">${next ? esc(who(next)) : ""} ›</button><button class="btn ghost small" id="close">閉じる</button></span></div>
         <p class="hint">${r.name ? `${escapeHtml(r.name)}　` : ""}${escapeHtml(r.email || "")}</p>
-        <div class="themecard">${view().detail(r)}</div>
+        <div class="tabs dtabs"><button class="tab ${tab === "lesson" ? "on" : ""}" data-dtab="lesson">この回（${esc(view().tab)}）</button><button class="tab ${tab === "ayumi" ? "on" : ""}" data-dtab="ayumi">歩み（第1回から）</button></div>
+        ${tab === "ayumi" ? ayumiHtml(r) : `<div class="themecard">${view().detail(r)}</div>`}
       </div>`;
-    dlg.showModal();
+    if (!dlg.open) dlg.showModal();
+    dlg.scrollTop = 0; dlg.querySelector(".dlg")?.scrollIntoView?.({ block: "start" });
     document.getElementById("close").onclick = () => dlg.close();
+    dlg.querySelectorAll("[data-dtab]").forEach(b => b.onclick = () => { lsSet("gcis_t_dtab", b.dataset.dtab); showDetail(uid); });
+    if (prev) document.getElementById("dprev").onclick = () => showDetail(prev.uid);
+    if (next) document.getElementById("dnext").onclick = () => showDetail(next.uid);
+    detailNav = { prev: prev?.uid, next: next?.uid };
   }
+  // ←→ で前後の生徒（ボタンを押して描き直すとフォーカスが外れるので、文書全体で受ける）
+  let detailNav = {};
+  const onDetailKey = e => {
+    if (!dlg.open || !dlg.querySelector(".dtabs") || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+    const to = e.key === "ArrowLeft" ? detailNav.prev : e.key === "ArrowRight" ? detailNav.next : null;
+    if (to) { e.preventDefault(); showDetail(to); }
+  };
+  document.addEventListener("keydown", onDetailKey);
 
   const csvCell = s => `"${String(s ?? "").replace(/"/g, '""')}"`;
   function downloadCsv() {
@@ -811,7 +832,7 @@ export function mountTeacher({ be, app, dlg }) {
       if (i % 3 === 0) continue;
       const s4 = i % 4 === 2 ? 6 : 8; // 12/5 9画面（6＝1つ選ぶ・8＝提出）
       nt.push({ uid, lesson: "L04", step: s4, submitted: s4 === 8, updatedAt: new Date(Date.now() - (i % 8) * 60000),
-        data: { qs: [{ t: "なんで雑音があると集中できるの？", k: "原因" }, { t: "高校生でも同じ？", k: "比較" }, { t: "どのくらいの音の大きさがいい？", k: "方法・関連性" },
+        data: { qs: [{ t: "なんで雑音があると集中できるの？", k: "原因", st: 1 }, { t: "高校生でも同じ？", k: "比較", st: i % 2 ? 1 : 0 }, { t: "どのくらいの音の大きさがいい？", k: "方法・関連性" },
             { t: "歌詞があるとなぜ気が散る？", k: "原因" }, ...Array.from({ length: i % 9 }, (_, j) => ({ t: `（問いの例${j + 1}）`, k: "影響" })), { t: "（AIの例）", k: "定義", a: 1 }], rounds: 1 + (i % 2),
           toi: s4 >= 6 ? "高校生でも、カフェ程度の音があると問題を速く解けるか？" : "", grown: [{ t: "（育てた問いの例）カフェの音と図書館の音では、集中の続き方が違う？" }], tutPhase: "done", houhou: s4 === 8 ? ["実験・制作", "アンケート", "観察"][i % 3] : "",
           yosou: s4 === 8 ? "（予想の例）高校生も、カフェくらいの音があると速く解けると思う。" : "", kakame: s4 === 8 ? "条件で変わるか" : "", aite: s4 === 8 ? "人" : "", sudeni: s4 === 8 ? "わからない" : "",
@@ -824,7 +845,7 @@ export function mountTeacher({ be, app, dlg }) {
       if (i % 3 === 1) continue;
       const s5 = i % 4 === 0 ? 3 : 5, h5 = ["アンケート", "実験・観察", "インタビュー", "文献・データ"][i % 4];
       nt.push({ uid, lesson: "L05", step: s5, submitted: s5 === 5, updatedAt: new Date(Date.now() - (i % 8) * 60000),
-        data: { toi: "高校生でも、カフェ程度の音があると問題を速く解けるか？", yosou: "（予想の例）カフェくらいの音があると速く解けると思う", houhou: h5,
+        data: { toi: i % 2 ? "高校生でも、カフェ程度の音があると問題を速く解けるか？" : "（直した例）高校生が家で勉強するとき、カフェ程度の音があると計算問題を速く解けるか？", yosou: "（予想の例）カフェくらいの音があると速く解けると思う", houhou: h5,
           dare: s5 === 5 ? "（例）家族とクラスの友だち5人" : "", miru: "（例）同じ問題を解く時間", kuraberu: s5 === 5 ? "（例）音楽ありのときと無音のときで、音楽ありのほうが解く時間が短ければ当たり" : "",
           ippo: s5 === 5 ? `2026-12-${20 + (i % 8)}` : "", youi: s5 === 5 ? "（例）計算問題のプリント、タイマー" : "",
           ...(s5 === 5 ? { y1: "（例）計算問題を作って、友だち1人で試す", y2: "（例）家族とクラスの友だちにお願いする", d2: "2026-12-22", y3: "（例）無音と雑音で、解く時間をはかる", y4: "（例）表にまとめて、予想と比べる", d4: "2027-01-10", kettei: 1 } : {}), tk1: 1, tk2: "（例）家族3人くらいでできるように、計画を小さくして。",
@@ -843,5 +864,5 @@ export function mountTeacher({ be, app, dlg }) {
 
   renderShell(); watch();
   const tick = setInterval(renderTable, 30000); // 「止まってる？」表示を30秒ごとに更新
-  return () => { unwatch?.(); clearInterval(tick); if (dlg.open) dlg.close(); };
+  return () => { unwatch?.(); clearInterval(tick); document.removeEventListener("keydown", onDetailKey); if (dlg.open) dlg.close(); };
 }

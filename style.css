@@ -883,3 +883,60 @@ dialog:has(.tally) { max-width: 1100px; }
 .ty-tbl th { position: sticky; top: 0; background: var(--card); }
 
 .dev-copy { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 8px 0 0; }
+
+/* ---------- 教員画面：歩み（見取りの窓・12/17） ---------- */
+dialog:has(.dlg-ayumi) { max-width: 980px; }
+.dlg-head { gap: 10px; flex-wrap: wrap; }
+.dlg-nav { display: inline-flex; gap: 6px; align-items: center; }
+.dtabs { margin: 4px 0 12px; }
+.ayumi { font-size: 15px; line-height: 1.65; }
+.ay-strip { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
+.ay-st { display: inline-flex; flex-direction: column; align-items: center; min-width: 62px; padding: 3px 6px; border-radius: 10px; font-size: 12px; background: var(--line); color: var(--sub); line-height: 1.3; }
+.ay-st i { font-style: normal; font-weight: 700; font-size: 13px; }
+.ay-st.done { background: var(--accent); color: #fff; }
+.ay-st.work { background: #fdf3dc; color: var(--ink); }
+.ay-st.future { background: transparent; border: 1px dashed var(--line); }
+.ay-legend { font-size: 13px; color: var(--sub); margin: 4px 0 10px; }
+.ay-start { margin-bottom: 8px; }
+.ay-sec { border-top: 2px solid var(--line); padding: 10px 0 4px; }
+.ay-sec h4 { margin: 0; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+.ay-sec h4 em { font-style: normal; background: var(--accent); color: #fff; border-radius: 8px; padding: 0 8px; font-size: 14px; }
+.ay-look { font-size: 13px; color: var(--sub); margin: 2px 0 8px; }
+.ay-line { list-style: none; margin: 0; padding: 0 0 0 4px; }
+.ay-node { display: grid; grid-template-columns: 150px 1fr; gap: 12px; padding: 8px 0 8px 14px; border-left: 3px solid var(--accent); position: relative; }
+.ay-node::before { content: ""; position: absolute; left: -7px; top: 14px; width: 11px; height: 11px; border-radius: 50%; background: var(--accent); }
+.ay-node.empty, .ay-node.future { border-left-style: dashed; border-left-color: var(--line); }
+.ay-node.empty::before, .ay-node.future::before { background: var(--line); }
+.ay-when { font-weight: 700; font-size: 14px; }
+.ay-when small { display: block; font-weight: 400; color: var(--sub); font-size: 12px; line-height: 1.4; }
+.ay-body { min-width: 0; }
+.ay-q { display: block; font-size: 16px; }
+.ay-q.sub { font-weight: 500; font-size: 15px; color: var(--ink); }
+.ay-lab { display: block; font-size: 12px; color: var(--sub); margin-top: 4px; }
+.ay-lab:first-child { margin-top: 0; }
+.ay-not { color: var(--sub); font-size: 14px; }
+.ay-grow { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px; background: var(--bg); border-radius: 10px; padding: 6px 10px; }
+.ay-grow small { color: var(--sub); font-size: 12px; }
+.ay-grow p { margin: 2px 0; font-size: 14px; }
+.ay-b { display: inline-block; font-size: 11px; font-weight: 700; color: #7a4d00; background: #fdf0c8; border-radius: 6px; padding: 0 6px; vertical-align: 1px; white-space: nowrap; }
+.ay-same, .ay-chg { font-size: 12px; border-radius: 999px; padding: 0 8px; white-space: nowrap; }
+.ay-same { background: var(--line); color: var(--sub); }
+.ay-chg { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+.ay-box { padding: 2px 0 6px; }
+.ay-dhead { margin: 0 0 6px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.ay-steps { list-style: none; margin: 0; padding: 0; font-size: 14px; }
+.ay-steps li { display: flex; justify-content: space-between; gap: 10px; padding: 3px 8px; border-radius: 8px; color: var(--sub); }
+.ay-steps li.done { color: var(--ink); }
+.ay-steps li.now { background: #fdf3dc; color: var(--ink); font-weight: 700; }
+.ay-steps li small { display: block; color: var(--sub); font-weight: 400; font-size: 12px; }
+.ay-steps li span { white-space: nowrap; }
+.ay-c { width: 100%; border-collapse: collapse; font-size: 14px; }
+.ay-c th { text-align: left; font-weight: 700; width: 210px; vertical-align: top; padding: 6px 8px 6px 0; border-bottom: 1px solid var(--line); }
+.ay-c th small { display: block; font-weight: 400; color: var(--sub); font-size: 12px; }
+.ay-c td { vertical-align: top; padding: 6px 4px; border-bottom: 1px solid var(--line); }
+.ay-c td.n { width: 44px; text-align: center; }
+@media (max-width: 700px) {
+  .ay-node { grid-template-columns: 1fr; gap: 2px; }
+  .ay-grow { grid-template-columns: 1fr; }
+  .ay-c th { width: 120px; }
+}
