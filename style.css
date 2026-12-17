@@ -940,3 +940,22 @@ dialog:has(.dlg-ayumi) { max-width: 980px; }
   .ay-grow { grid-template-columns: 1fr; }
   .ay-c th { width: 120px; }
 }
+
+/* ---------- 教員画面：AI分析用に書き出す（12/17） ---------- */
+dialog:has(.an) { max-width: 1100px; }
+.an-opts { background: var(--bg); border-radius: 12px; padding: 8px 14px; margin: 8px 0 10px; display: grid; gap: 6px; font-size: 15px; }
+.an-opts label { margin-right: 14px; white-space: nowrap; cursor: pointer; }
+.an-opts label.dim { color: var(--sub); cursor: default; }
+.an-k { display: inline-block; min-width: 6.5em; font-weight: 700; font-size: 14px; }
+.an-warn { color: var(--warn); }
+.an-alert { margin: 2px 0; padding: 6px 10px; border-radius: 8px; background: var(--warn-soft); color: var(--warn); font-weight: 700; font-size: 14px; }
+.an-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.an-bar > span { margin-right: 8px; }
+.an-msg { margin: 8px 0 0; color: var(--ok); font-weight: 700; font-size: 14px; }
+.an-prev { max-height: 38vh; overflow: auto; font-size: 13px; }
+.an-prev td { max-width: 22em; vertical-align: top; }
+.an-prev th { white-space: nowrap; }
+.an-opts label { display: inline-flex; align-items: center; gap: 4px; }
+.an-opts input[type=radio], .an-opts input[type=checkbox] { width: auto; margin: 0; padding: 0; flex: none; }
+.an-prev td:first-child { white-space: nowrap; font-weight: 700; }
+.an-prev td { max-width: 18em; }

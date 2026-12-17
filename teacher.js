@@ -7,6 +7,7 @@ import { planCardHtml, fmtDate, miruLabel, planSteps, maru } from "./l05.js";
 import { r5Steps, r5AllDone } from "./r05.js";
 import { openTally } from "./tally.js";
 import { ayumiHtml } from "./ayumi.js";
+import { openAnalysis } from "./analysis.js";
 
 // 開発版の「本番のデータを写す」：GitHub の copy-shape のページ（右の「Run workflow」→ Branch：main → Run）
 const COPY_URL = "https://github.com/gcis-soka/gcis-note/actions/workflows/copy-shape.yml";
@@ -452,7 +453,7 @@ export function mountTeacher({ be, app, dlg }) {
         <div class="t-head">
           <div class="tabs"><select id="ki" class="ki" ${cls === TEST_CLASS ? "disabled" : ""}>${kiOpts}</select>${tabs}</div>
           <div class="t-actions"><span class="lesson-tabs">${LESSON_IDS.map(id =>
-            `<button class="tab ${id === lesson ? "on" : ""}" data-lesson="${id}">${VIEWS[id].tab}</button>`).join("")}</span><button class="btn ghost small" id="csv">CSVで保存</button><button class="btn ghost small" id="tally" ${cls === TEST_CLASS ? "disabled" : ""}>成績用の進度表</button></div>
+            `<button class="tab ${id === lesson ? "on" : ""}" data-lesson="${id}">${VIEWS[id].tab}</button>`).join("")}</span><button class="btn ghost small" id="csv">CSVで保存</button><button class="btn ghost small" id="tally" ${cls === TEST_CLASS ? "disabled" : ""}>成績用の進度表</button><button class="btn ghost small" id="analysis" title="「歩み」の値を、名前なしの表にしてコピー">AI分析用</button></div>
         </div>
         ${isDevSite ? `<p class="hint dev-copy" id="devcopy">開発版のデータ：<span id="devcopy-at">確かめています…</span>
           <a class="btn ghost small" href="${COPY_URL}" target="_blank" rel="noopener">本番のデータを写す ↗</a></p>` : ""}
@@ -473,8 +474,10 @@ export function mountTeacher({ be, app, dlg }) {
     document.getElementById("ki").onchange = e => { ki = e.target.value; lsSet("gcis_t_ki", ki); watch(); };
     document.getElementById("csv").onclick = downloadCsv;
     if (isDevSite) showCopied();
-    document.getElementById("tally").onclick = () => openTally({ be, dlg, ki, views: VIEWS, ids: LESSON_IDS,
-      demoGrade: () => { const all = CLASSES.map(c => demoData(c)); return { students: all.flatMap(x => x[0]), notes: all.flatMap(x => x[1]) }; } });
+    const demoGrade = () => { const all = CLASSES.map(c => demoData(c)); return { students: all.flatMap(x => x[0]), notes: all.flatMap(x => x[1]) }; };
+    document.getElementById("tally").onclick = () => openTally({ be, dlg, ki, views: VIEWS, ids: LESSON_IDS, demoGrade });
+    document.getElementById("analysis").onclick = () => openAnalysis({ be, dlg, ki, cls, ids: LESSON_IDS,
+      classData: () => ({ students, notes }), gradeData: demoGrade });
   }
 
   // 開発版：本番からいつ写したか（ops/copyShape）。写すのは GitHub の copy-shape（Run workflow → Branch：main → Run）
